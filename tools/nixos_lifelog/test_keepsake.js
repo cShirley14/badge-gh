@@ -12,9 +12,13 @@ function render(hash) {
   for (const id of ["encounter", "missing", "generation", "tag", "encounter-id"]) {
     elements[id] = { hidden: true, textContent: "" };
   }
+  elements.links = [{ hash: "" }, { hash: "" }];
   vm.runInNewContext(script, {
     location: { hash },
-    document: { getElementById: (id) => elements[id] },
+    document: {
+      getElementById: (id) => elements[id],
+      querySelectorAll: () => elements.links,
+    },
   });
   return elements;
 }
@@ -26,6 +30,7 @@ test("valid generation link shows its specific result", () => {
   assert.equal(result.generation.textContent, "Generation 2");
   assert.equal(result.tag.textContent, "MET · OK");
   assert.equal(result["encounter-id"].textContent, "0123456789abcdef");
+  assert.equal(result.links[0].hash, "#1.0123456789abcdef.2.MET.OK");
 });
 
 test("malformed and unsupported links do not display an encounter", () => {
@@ -34,5 +39,6 @@ test("malformed and unsupported links do not display an encounter", () => {
     const result = render(hash);
     assert.equal(result.encounter.hidden, true);
     assert.equal(result.missing.hidden, false);
+    assert.equal(result.links[0].hash, "");
   }
 });

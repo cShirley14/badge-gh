@@ -27,6 +27,9 @@ a.button{display:inline-block;background:#5277c3;color:white;padding:13px 18px;b
 a{color:#7ebae4}code{overflow-wrap:anywhere;color:#b9daf2}
 .meta{color:#acbbcc}.current{color:#3fb950}.branch{color:#f0883e}
 .graph{overflow-x:auto}.graph svg{display:block}
+.breadcrumbs{font-size:.9rem;color:#acbbcc;margin-bottom:1.5rem}
+.breadcrumbs ol{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:.5rem}
+.breadcrumbs li+li:before{content:"/";margin-right:.5rem;color:#acbbcc}
 """
 
 MARK = '''<svg class="mark" viewBox="-250 -250 500 500" aria-hidden="true">
@@ -45,13 +48,27 @@ def page(title, body, canonical, description):
 <title>{title}</title><meta name="description" content="{description}">
 <meta property="og:type" content="website"><meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}"><meta property="og:url" content="{url}">
-<style>{style}</style></head><body><main>{body}</main></body></html>""".format(
+<style>{style}</style></head><body><main>{body}</main>
+<script>for(const link of document.querySelectorAll("[data-keep-encounter]")) {{
+if(location.hash) {{ const url = new URL(link.getAttribute("href"), location.href);
+url.hash = location.hash; link.setAttribute("href", url.href); }}
+}}</script></body></html>""".format(
         title=esc(title, quote=True), description=esc(description, quote=True),
         url=esc(canonical, quote=True), style=STYLE, body=body)
 
 
 def filename(entry):
     return "generation-%d-%s.html" % (entry["gen"], entry["hash"])
+
+
+def breadcrumbs(number=None):
+    items = ['<li><a href="../" data-keep-encounter>Keepsake</a></li>']
+    if number is None:
+        items.append('<li aria-current="page">Generation graph</li>')
+    else:
+        items.append('<li><a href="./" data-keep-encounter>Generation graph</a></li>')
+        items.append('<li aria-current="page">Generation %d</li>' % number)
+    return '<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>%s</ol></nav>' % "".join(items)
 
 
 def render_graph(state):
@@ -99,7 +116,7 @@ def render_graph(state):
         label = "Generation %d · %s:%s%s" % (
             number, entry["prefix"], entry["tag"],
             " (current)" if number == state["current"] else "")
-        nodes.append('<a href="%s"><circle cx="%d" cy="%d" r="7" fill="#5277c3" '
+        nodes.append('<a href="%s" data-keep-encounter=""><circle cx="%d" cy="%d" r="7" fill="#5277c3" '
                      'stroke="#b9daf2" stroke-width="2"/>'
                      '<text x="%d" y="%d" fill="#eaf4ff" font-family="sans-serif" '
                      'font-size="15">%s</text></a>'
@@ -126,6 +143,7 @@ def render_site(state, paths, base_url, destination, synthetic=False):
     (destination / "graph.svg").write_text(graph, encoding="utf-8")
     notice = ('<p class="meta">Synthetic example data; these are not real encounters.</p>'
               if synthetic else "")
+    by_number = {entry["gen"]: entry for entry in state["generations"]}
     cards = []
     for entry in state["generations"]:
         number = entry["gen"]
@@ -133,10 +151,12 @@ def render_site(state, paths, base_url, destination, synthetic=False):
         store_path = html.escape(paths[number])
         url = base + filename(entry)
         share_url = "https://www.linkedin.com/sharing/share-offsite/?url=" + quote(url, safe="")
-        parent = "none" if entry["parent"] is None else str(entry["parent"])
+        parent = ("none" if entry["parent"] is None else
+                  '<a href="%s" data-keep-encounter>Generation %d</a>' %
+                  (filename(by_number[entry["parent"]]), entry["parent"]))
         status = "current" if number == state["current"] else ("profile root" if entry["root"] else "referenced ancestor")
         body = (
-            '%s%s<p class="eyebrow">A little encounter, preserved</p>'
+            '%s%s%s<p class="eyebrow">A little encounter, preserved</p>'
             '<h1>We met. ✨</h1><div class="card">'
             '<h2>Generation %d · %s</h2>'
             '<p>We made a Nix-inspired encounter on a GitHub Universe badge. '
@@ -149,14 +169,15 @@ def render_site(state, paths, base_url, destination, synthetic=False):
             'it may no longer be present in that host’s Nix store.</p>'
             '<p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau '
             'and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>'
-        ) % (MARK, notice, number, tag, status, parent, store_path, html.escape(share_url, quote=True))
+        ) % (breadcrumbs(number), MARK, notice, number, tag, status, parent,
+             store_path, html.escape(share_url, quote=True))
         (destination / filename(entry)).write_text(page(
             "NixOS Lifelog · Generation %d" % number, body, url,
             "We met and made a Nix-inspired badge encounter."), encoding="utf-8")
-        cards.append('<div class="card"><a href="%s">Generation %d · %s</a>'
+        cards.append('<div class="card"><a href="%s" data-keep-encounter>Generation %d · %s</a>'
                      '<p class="meta">%s · previous: %s</p><code>%s</code></div>'
                      % (filename(entry), number, tag, status, parent, store_path))
-    body = (MARK + notice + '<p class="eyebrow">NixOS Lifelog</p><h1>Encounters, connected.</h1>'
+    body = (breadcrumbs() + MARK + notice + '<p class="eyebrow">NixOS Lifelog</p><h1>Encounters, connected.</h1>'
             '<p>Explore the generations made with a GitHub Universe badge.</p>'
             '<p class="meta">Previous-generation references form the dependency graph; '
             'they are not persistent host GC roots. Arrows point to dependencies.</p>' +

@@ -21,6 +21,11 @@ class ShowcaseTests(unittest.TestCase):
             self.assertIn("linkedin.com/sharing/share-offsite/", content)
             self.assertIn("https%3A%2F%2Fexample.com%2Flifelog%2Fgeneration-1-", content)
             self.assertIn("Sharing is optional", content)
+            self.assertIn('aria-label="Breadcrumb"', content)
+            self.assertIn('<li aria-current="page">Generation 1</li>', content)
+            index = (target / "index.html").read_text()
+            self.assertIn('<li aria-current="page">Generation graph</li>', index)
+            self.assertIn('href="../" data-keep-encounter', index)
             with self.assertRaises(ValueError):
                 showcase.render_site(state, {1: "/nix/store/example"}, "https://example.com", target)
 
@@ -53,6 +58,18 @@ class ShowcaseTests(unittest.TestCase):
                                  target, synthetic=True)
             for name in ("index.html", showcase.filename(entry)):
                 self.assertIn("Synthetic example data", (target / name).read_text())
+
+    def test_child_page_links_to_its_parent(self):
+        state = showcase.lifelog.initial_state()
+        parent = showcase.lifelog.add_generation(state, "MET", "CI")
+        child = showcase.lifelog.add_generation(state, "SES", "NIX")
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "site"
+            showcase.render_site(state, {1: "/nix/store/first", 2: "/nix/store/second"},
+                                 "https://example.com/", target)
+            content = (target / showcase.filename(child)).read_text()
+            self.assertIn('href="%s" data-keep-encounter>Generation 1</a>' %
+                          showcase.filename(parent), content)
 
     def test_build_rejects_missing_parent_reference(self):
         state = showcase.lifelog.initial_state()
