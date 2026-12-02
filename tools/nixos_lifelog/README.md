@@ -65,8 +65,13 @@ GitHub Pages.
 
 `nix-public-build.yml` is the source for the public repository's
 `.github/workflows/nix-public-build.yml`. A push to `published/lifelog.json`
-builds that already-public state and produces a graph as a workflow artifact.
+builds that already-public state and assembles the full website as a workflow
+artifact. It also attempts to deploy that site to GitHub Pages; a repository
+administrator must first change the Pages publishing source to GitHub Actions.
 Only commit that file after obtaining consent to publish every included tag;
 committing it makes the state public before the build runs. The workflow does
-not upload badge state or deploy its artifact to the website automatically.
-For a safe check, run it manually with `test_fixture` enabled.
+not upload badge state. For a safe check, run it manually with `test_fixture`
+enabled: it builds a synthetic site artifact and skips deployment entirely.
+The repository README still shows the separately committed synthetic graph and
+must be updated when a real graph is published. Removing a tag from a later
+site does not erase it from public Git history, caches, or previous artifacts.

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import showcase
+import assemble_site
 
 
 class ShowcaseTests(unittest.TestCase):
@@ -78,6 +79,31 @@ class ShowcaseTests(unittest.TestCase):
                     "tag": "NIX", "page": showcase.filename(entry),
                 }],
             })
+
+    def test_assemble_complete_site_with_truthful_graph_label(self):
+        state = showcase.lifelog.initial_state()
+        showcase.lifelog.add_generation(state, "MET", "CI", "0123456789abcdef")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for synthetic in (False, True):
+                preview = root / ("fixture-preview" if synthetic else "real-preview")
+                output = root / ("fixture-site" if synthetic else "real-site")
+                showcase.render_site(state, {1: "/nix/store/example"}, "https://example.com/",
+                                     preview, synthetic=synthetic)
+                assemble_site.assemble(preview, output, synthetic)
+                homepage = (output / "index.html").read_text()
+                self.assertEqual("synthetic test data" in homepage, synthetic)
+                self.assertEqual("Nix-built graph of published generations" in homepage, not synthetic)
+                self.assertTrue((output / "learn.html").is_file())
+                self.assertTrue((output / "github-logo.png").is_file())
+                self.assertTrue((output / "preview" / "encounters.json").is_file())
+                with self.assertRaises(ValueError):
+                    assemble_site.assemble(preview, output, synthetic)
+
+    def test_assemble_rejects_incomplete_showcase(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "complete built showcase"):
+                assemble_site.assemble(directory, Path(directory) / "site")
 
     def test_child_page_links_to_its_parent(self):
         state = showcase.lifelog.initial_state()
