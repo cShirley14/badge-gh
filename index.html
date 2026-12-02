@@ -56,8 +56,8 @@
     </figure>
     <div class="flake" aria-hidden="true">❄</div>
     <p class="eyebrow">NixOS Lifelog · GitHub Universe</p>
-    <h1>We met.</h1>
-    <p>A little encounter, kept as a Nix-inspired generation.</p>
+    <h1 id="headline">A moment, kept.</h1>
+    <p>A little experience, kept as a Nix-inspired generation.</p>
     <section class="card" id="encounter" hidden>
       <p class="eyebrow" id="generation"></p>
       <p class="tag" id="tag"></p>
@@ -75,6 +75,12 @@
       const parts = location.hash.slice(1).split(".");
       const [version, id, generation, category, tag] = parts;
       const limits = { MET: 3, ORG: 3, SES: 6, SWG: 3 };
+      const categories = {
+        MET: ["Person", "We met."],
+        ORG: ["Organization", "A connection, kept."],
+        SES: ["Session", "A session, kept."],
+        SWG: ["Swag / Coffee", "A find, kept."],
+      };
       if (parts.length !== 5 || version !== "1" || !/^[0-9a-f]{16}$/.test(id) ||
           !/^[1-9][0-9]*$/.test(generation) || !Object.hasOwn(limits, category) ||
           !/^[A-Z0-9]+$/.test(tag) || tag.length < 2 || tag.length > limits[category]) {
@@ -82,7 +88,8 @@
         return;
       }
       document.getElementById("generation").textContent = "Generation " + generation;
-      document.getElementById("tag").textContent = category + " · " + tag;
+      document.getElementById("headline").textContent = categories[category][1];
+      document.getElementById("tag").textContent = categories[category][0] + " · " + tag;
       document.getElementById("encounter-id").textContent = id;
       document.getElementById("encounter").hidden = false;
       for (const link of document.querySelectorAll("[data-keep-encounter]")) {
