@@ -7,6 +7,10 @@ on:
         description: Build synthetic test data instead of published encounters
         type: boolean
         default: false
+      deploy_fixture:
+        description: Deploy the synthetic website (requires test_fixture)
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -17,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lifelog-pages-${{ inputs.test_fixture && 'fixture' || 'published' }}
+  group: lifelog-pages-${{ inputs.test_fixture && !inputs.deploy_fixture && 'fixture' || 'published' }}
   cancel-in-progress: true
 
 jobs:
@@ -33,7 +37,16 @@ jobs:
       - name: Build published state and verify its graph
         env:
           TEST_FIXTURE: ${{ inputs.test_fixture }}
+          DEPLOY_FIXTURE: ${{ inputs.deploy_fixture }}
         run: |
+          if [ "$DEPLOY_FIXTURE" = "true" ] && [ "$TEST_FIXTURE" != "true" ]; then
+            echo "deploy_fixture requires test_fixture." >&2
+            exit 1
+          fi
+          if [ "$DEPLOY_FIXTURE" = "true" ] && [ -f published/lifelog.json ]; then
+            echo "Refusing to replace a published graph with a test fixture." >&2
+            exit 1
+          fi
           if [ "$TEST_FIXTURE" = "true" ]; then
             python3 tools/nixos_lifelog/showcase.py \
               --state tools/nixos_lifelog/ci-state.json \
@@ -69,13 +82,13 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Package website for GitHub Pages
-        if: inputs.test_fixture != true
+        if: inputs.test_fixture != true || inputs.deploy_fixture == true
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: ${{ runner.temp }}/lifelog-site
 
   deploy:
-    if: inputs.test_fixture != true
+    if: inputs.test_fixture != true || inputs.deploy_fixture == true
     needs: build
     runs-on: ubuntu-latest
     permissions:

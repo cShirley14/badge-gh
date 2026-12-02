@@ -72,6 +72,9 @@ Only commit that file after obtaining consent to publish every included tag;
 committing it makes the state public before the build runs. The workflow does
 not upload badge state. For a safe check, run it manually with `test_fixture`
 enabled: it builds a synthetic site artifact and skips deployment entirely.
+After the administrator enables GitHub Actions as the Pages source, selecting
+both `test_fixture` and `deploy_fixture` tests deployment with synthetic data.
+`deploy_fixture` alone is rejected.
 The repository README still shows the separately committed synthetic graph and
 must be updated when a real graph is published. Removing a tag from a later
 site does not erase it from public Git history, caches, or previous artifacts.
