@@ -56,3 +56,11 @@ short-lived preview artifact with a generation dependency graph. The public
 README and keepsake page can show a separately published copy of that synthetic
 graph. The workflow does not publish encounter data or connect badge sync to
 GitHub Pages.
+
+`nix-public-build.yml` is the source for the public repository's
+`.github/workflows/nix-public-build.yml`. A push to `published/lifelog.json`
+builds that already-public state and produces a graph as a workflow artifact.
+Only commit that file after obtaining consent to publish every included tag;
+committing it makes the state public before the build runs. The workflow does
+not upload badge state or deploy its artifact to the website automatically.
+For a safe check, run it manually with `test_fixture` enabled.

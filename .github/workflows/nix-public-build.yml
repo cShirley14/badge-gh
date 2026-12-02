@@ -1,0 +1,52 @@
+name: Build published Lifelog
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_fixture:
+        description: Build synthetic test data instead of published encounters
+        type: boolean
+        default: false
+  push:
+    branches:
+      - main
+    paths:
+      - published/lifelog.json
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Build published state and verify its graph
+        env:
+          TEST_FIXTURE: ${{ inputs.test_fixture }}
+        run: |
+          if [ "$TEST_FIXTURE" = "true" ]; then
+            python3 tools/nixos_lifelog/showcase.py \
+              --state tools/nixos_lifelog/ci-state.json \
+              --base-url https://cshirley14.github.io/badge-gh/preview/ \
+              --output "$RUNNER_TEMP/lifelog-public-build" --confirm-public --synthetic
+          else
+            if [ ! -f published/lifelog.json ]; then
+              echo "No published/lifelog.json. Publish encounter data only with consent." >&2
+              exit 1
+            fi
+            python3 tools/nixos_lifelog/showcase.py \
+              --state published/lifelog.json \
+              --base-url https://cshirley14.github.io/badge-gh/preview/ \
+              --output "$RUNNER_TEMP/lifelog-public-build" --confirm-public
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lifelog-built-showcase
+          path: ${{ runner.temp }}/lifelog-public-build
+          if-no-files-found: error
+          retention-days: 7
