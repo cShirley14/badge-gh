@@ -33,7 +33,7 @@ a{color:#7ebae4}code{overflow-wrap:anywhere;color:#b9daf2}
 .credit-copy span{color:#acbbcc;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
 .credit-copy strong{font-size:1.15rem}
 .credit img{width:52px;height:52px;background:white;border-radius:50%}
-.site-nav{display:flex;gap:1.5rem;border-bottom:1px solid #375069;margin-bottom:2rem}
+.site-nav{display:flex;flex-wrap:wrap;gap:0 1.5rem;border-bottom:1px solid #375069;margin-bottom:2rem}
 .site-nav a{color:#acbbcc;text-decoration:none;padding:.7rem 0;border-bottom:2px solid transparent}
 .site-nav a[aria-current="page"]{color:#eaf4ff;border-color:#7ebae4}
 .site-nav a:hover{color:white}a:focus-visible{outline:2px solid #9dcdf0;outline-offset:3px}
@@ -80,7 +80,8 @@ def navigation(number=None):
         '<img src="github-logo.png" alt="" width="52" height="52"></a></header>'
         '<nav class="site-nav" aria-label="Site">'
         '<a href="../" data-keep-encounter>Keepsake</a>'
-        '<a href="./" data-keep-encounter%s>Generation graph</a></nav>%s'
+        '<a href="./" data-keep-encounter%s>Generation graph</a>'
+        '<a href="../learn.html" data-keep-encounter>Nix + AI</a></nav>%s'
         % (current, back))
 
 

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A short introduction to Nix, generations, and reproducible AI environments.">
+  <title>Nix + AI · NixOS Lifelog</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #121e2b; color: #e9f1fa; }
+    body { margin: 0; }
+    main { max-width: 38rem; margin: auto; padding: 2rem 1.4rem; }
+    a { color: #9dcdf0; }
+    a:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 3px; }
+    .page-header { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
+    .credit { display: inline-flex; align-items: center; gap: .75rem; color: #e9f1fa; text-decoration: none; }
+    .credit-copy { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
+    .credit-copy > span { color: #abbecf; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+    .credit strong { font-size: 1.15rem; }
+    .credit-logo { width: 52px; height: 52px; background: white; border-radius: 50%; }
+    .site-nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; border-bottom: 1px solid #375069; margin-bottom: 2rem; }
+    .site-nav a { color: #abbecf; text-decoration: none; padding: .7rem 0; border-bottom: 2px solid transparent; }
+    .site-nav a[aria-current="page"] { color: #e9f1fa; border-color: #7ebae4; }
+    .site-nav a:hover { color: white; }
+    .flake { color: #7ebae4; font-size: 3.5rem; line-height: 1; }
+    h1 { font-size: clamp(2.4rem, 10vw, 4rem); line-height: 1.05; margin: .5rem 0; }
+    .intro { font-size: 1.15rem; color: #b9daf2; line-height: 1.5; max-width: 32rem; }
+    section { border-top: 1px solid #375069; padding: 1.25rem 0; }
+    h2 { font-size: 1.25rem; margin: 0 0 .5rem; color: #e9f1fa; }
+    p { line-height: 1.55; margin: .5rem 0; }
+    pre { overflow-x: auto; padding: 1rem; border-radius: .7rem; background: #192b3b; color: #d7edff; }
+    .note { color: #abbecf; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <a class="credit" href="https://github.com/" aria-label="GitHub, maker of the Universe badge">
+        <span class="credit-copy"><span>Made with</span><strong>GitHub Universe</strong></span>
+        <img class="credit-logo" src="github-logo.png" alt="" width="52" height="52">
+      </a>
+    </header>
+    <nav class="site-nav" aria-label="Site">
+      <a href="./" data-keep-encounter>Keepsake</a>
+      <a href="preview/" data-keep-encounter>Generation graph</a>
+      <a href="learn.html" aria-current="page">Nix + AI</a>
+    </nav>
+    <div class="flake" aria-hidden="true">❄</div>
+    <h1>A little Nix, explained.</h1>
+    <p class="intro">Describe an environment, keep a way back, and make the next experiment easier to understand.</p>
+    <section>
+      <h2>Describe it once</h2>
+      <p>Nix builds software environments from explicit inputs. Its declarative, functional language composes those descriptions.</p>
+      <pre><code>{ name = "lifelog"; version = "1.0"; }</code></pre>
+      <p class="note">Two named settings in the Nix language—not a build by themselves.</p>
+      <p><a href="https://nix.dev/tutorials/nix-language">Learn the Nix language →</a></p>
+    </section>
+    <section>
+      <h2>Keep a way back</h2>
+      <p>Nix profiles have generations. Rollback switches to an earlier one; garbage collection removes store paths no longer reachable from roots. This badge simulates those ideas.</p>
+      <p><a href="https://nix.dev/manual/nix/stable/package-management/profiles">Nix profiles</a> · <a href="https://nix.dev/manual/nix/stable/package-management/garbage-collection">Garbage collection</a></p>
+    </section>
+    <section>
+      <h2>Why it matters for AI</h2>
+      <p>Pinned tools and dependencies make environments easier to rebuild, audit, and compare. They can support supply-chain security, but do not make untrusted inputs safe by themselves.</p>
+      <p>Rebuilding an environment does not guarantee identical model outputs: randomness, hardware, and nondeterministic operations also matter.</p>
+      <p><a href="https://docs.pytorch.org/docs/stable/notes/randomness.html">Reproducibility in PyTorch →</a></p>
+    </section>
+    <p><a href="https://nix.dev/">Start exploring Nix →</a></p>
+  </main>
+  <script>
+    for (const link of document.querySelectorAll("[data-keep-encounter]")) {
+      if (location.hash) link.hash = location.hash;
+    }
+  </script>
+</body>
+</html>

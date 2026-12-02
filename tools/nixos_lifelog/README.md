@@ -33,12 +33,14 @@ The encounter page links to LinkedIn's share dialog and the project; the
 visitor chooses whether to post. LinkedIn determines the final link preview.
 
 `keepsake/index.html` is the generic immediate-scan page, separate from the
-Nix-built showcase. The badge encodes a generation number, tag, and encounter
+Nix-built showcase; `keepsake/learn.html` is its linked Nix and AI explainer.
+The badge encodes a generation number, tag, and encounter
 ID in the QR link's fragment; the page displays those values in the browser.
 Anyone holding the link can read them. Scanning does not publish a tag to
 GitHub, and the page does not claim that a real Nix build or sync has occurred.
-Deploy it to the root of `cshirley14/badge-gh` with GitHub Pages enabled before
-using the badge's keepsake links. Generation IDs are identifiers, not secrets
+Deploy both pages and `keepsake/github-logo.png` to the root of
+`cshirley14/badge-gh` with GitHub Pages enabled before using the badge's
+keepsake links. Generation IDs are identifiers, not secrets
 or proof of authenticity.
 
 `nixos-lifelog-generations.json` at the repository root is an empty example

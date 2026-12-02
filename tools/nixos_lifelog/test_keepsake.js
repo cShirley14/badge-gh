@@ -6,13 +6,15 @@ const path = require("node:path");
 
 const page = fs.readFileSync(path.join(__dirname, "keepsake/index.html"), "utf8");
 const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
+const learnPage = fs.readFileSync(path.join(__dirname, "keepsake/learn.html"), "utf8");
+const learnScript = learnPage.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 function render(hash) {
   const elements = {};
   for (const id of ["encounter", "missing", "generation", "tag", "encounter-id"]) {
     elements[id] = { hidden: true, textContent: "" };
   }
-  elements.links = [{ hash: "" }, { hash: "" }, { hash: "" }];
+  elements.links = Array.from({ length: 5 }, () => ({ hash: "" }));
   vm.runInNewContext(script, {
     location: { hash },
     document: {
@@ -31,6 +33,7 @@ test("valid generation link shows its specific result", () => {
   assert.equal(result.tag.textContent, "MET · OK");
   assert.equal(result["encounter-id"].textContent, "0123456789abcdef");
   assert.equal(result.links[0].hash, "#1.0123456789abcdef.2.MET.OK");
+  assert.equal(result.links[4].hash, "#1.0123456789abcdef.2.MET.OK");
 });
 
 test("malformed and unsupported links do not display an encounter", () => {
@@ -41,4 +44,15 @@ test("malformed and unsupported links do not display an encounter", () => {
     assert.equal(result.missing.hidden, false);
     assert.equal(result.links[0].hash, "");
   }
+});
+
+test("the learning page preserves the keepsake link when navigating back", () => {
+  const links = [{ hash: "" }, { hash: "" }];
+  const hash = "#1.0123456789abcdef.2.MET.OK";
+  vm.runInNewContext(learnScript, {
+    location: { hash },
+    document: { querySelectorAll: () => links },
+  });
+  assert.equal(links[0].hash, hash);
+  assert.equal(links[1].hash, hash);
 });

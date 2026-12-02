@@ -26,6 +26,7 @@ class ShowcaseTests(unittest.TestCase):
             index = (target / "index.html").read_text()
             self.assertIn('aria-current="page">Generation graph</a>', index)
             self.assertIn('href="../" data-keep-encounter', index)
+            self.assertIn('href="../learn.html" data-keep-encounter', index)
             with self.assertRaises(ValueError):
                 showcase.render_site(state, {1: "/nix/store/example"}, "https://example.com", target)
 
