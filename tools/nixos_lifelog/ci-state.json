@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "next_gen": 3,
+  "current": 2,
+  "generations": [
+    {"gen": 1, "parent": null, "prefix": "MET", "tag": "CI", "hash": "5d1114b6", "root": true},
+    {"gen": 2, "parent": 1, "prefix": "SES", "tag": "NIX", "hash": "95a22723", "root": true}
+  ]
+}

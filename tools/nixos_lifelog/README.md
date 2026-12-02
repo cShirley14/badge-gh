@@ -1,0 +1,52 @@
+# NixOS Lifelog host showcase
+
+This tool turns an explicitly exported badge state into real Nix derivations
+and static, shareable encounter pages. It does not upload data or authenticate
+to GitHub. All tags in the output are public if you publish the output.
+
+The root `flake.nix` pins Nixpkgs to a Git revision and exports `gen-N` for
+each recorded generation, `default` for the current generation, `badge-app`,
+and a Python development shell. Each generation's output embeds its parent's
+store path, so `nix-store -q --tree <path>` can show the dependency chain.
+These outputs are not Nix profile generations or durable GC roots. Their
+paths may disappear when the build host collects its store.
+
+To build a showcase on a machine with Nix and flakes enabled:
+
+1. Export `/state/nixos_lifelog.json` from the badge. A phone-assisted export
+   and GitHub publishing flow has not been implemented.
+2. Obtain consent before making encounter tags public.
+3. Run:
+
+   ```sh
+   python3 tools/nixos_lifelog/showcase.py \
+     --state /path/to/nixos_lifelog.json \
+     --base-url https://example.com/lifelog/ \
+     --output /path/to/empty-site-directory --confirm-public
+   ```
+
+The output directory must be empty, preventing old encounter pages from
+accidentally being republished. Deploy its contents to an HTTPS static host.
+The encounter page links to LinkedIn's share dialog and the project; the
+visitor chooses whether to post. LinkedIn determines the final link preview.
+
+`keepsake/index.html` is the generic immediate-scan page, separate from the
+Nix-built showcase. The badge encodes a generation number, tag, and encounter
+ID in the QR link's fragment; the page displays those values in the browser.
+Anyone holding the link can read them. Scanning does not publish a tag to
+GitHub, and the page does not claim that a real Nix build or sync has occurred.
+Deploy it to the root of `cshirley14/badge-gh` with GitHub Pages enabled before
+using the badge's keepsake links. Generation IDs are identifiers, not secrets
+or proof of authenticity.
+
+`nixos-lifelog-generations.json` at the repository root is an empty example
+for direct flake evaluation. The showcase command stages the exported state
+in a temporary flake instead, without editing that example. The command uses
+`nix build --no-link`; it does not run garbage collection or create GC roots.
+Nix may need network access to fetch the pinned input on its first run.
+
+`nix-build.yml` is the source for the public showcase repository's
+`.github/workflows/nix-build.yml`. It builds only the synthetic `ci-state.json`
+fixture, checks that the second store path references the first, and uploads a
+short-lived preview artifact. It does not publish encounter data or connect
+badge sync to GitHub Pages.

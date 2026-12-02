@@ -1,0 +1,46 @@
+name: Validate Nix Lifelog
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/nix-build.yml
+      - flake.nix
+      - badge/apps/nixos_lifelog/**
+      - tools/nixos_lifelog/**
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Validate the synthetic fixture
+        run: |
+          python3 -m unittest discover -s badge/apps/nixos_lifelog -p 'test_*.py'
+          python3 -m unittest discover -s tools/nixos_lifelog -p 'test_showcase.py'
+          cp tools/nixos_lifelog/ci-state.json nixos-lifelog-generations.json
+      - name: Build and verify the Nix dependency
+        run: |
+          first="$(nix build --no-link --print-out-paths path:.#gen-1)"
+          second="$(nix build --no-link --print-out-paths path:.#gen-2)"
+          nix-store --query --references "$second" | grep -Fx "$first"
+          nix build --no-link path:.#badge-app
+      - name: Generate the synthetic showcase
+        run: |
+          python3 tools/nixos_lifelog/showcase.py \
+            --state tools/nixos_lifelog/ci-state.json \
+            --base-url https://example.com/nixos-lifelog/ \
+            --output "$RUNNER_TEMP/nixos-lifelog-preview" --confirm-public
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: synthetic-nix-lifelog-preview
+          path: ${{ runner.temp }}/nixos-lifelog-preview
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Build Nix derivations and generate a static, opt-in encounter showcase."""
+
+import argparse
+import html
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import quote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "badge" / "apps" / "nixos_lifelog"))
+import lifelog
+
+
+STYLE = """
+body{background:#0d1117;color:#eaf4ff;font:16px system-ui;margin:0}
+main{max-width:760px;margin:auto;padding:32px 22px}
+h1{color:#7ebae4;font-size:clamp(2rem,7vw,3.8rem);margin:.4em 0}
+h2{color:#7ebae4}.eyebrow{color:#9eacd0;text-transform:uppercase;letter-spacing:.13em}
+.card{background:linear-gradient(145deg,#1d3049,#162231);border:1px solid #5277c3;border-radius:20px;padding:24px;margin:18px 0}
+.mark{width:72px;height:72px;float:right;margin-left:12px}
+a.button{display:inline-block;background:#5277c3;color:white;padding:13px 18px;border-radius:12px;text-decoration:none;margin:8px 8px 0 0}
+a{color:#7ebae4}code{overflow-wrap:anywhere;color:#b9daf2}
+.meta{color:#acbbcc}.current{color:#3fb950}.branch{color:#f0883e}
+"""
+
+MARK = '''<svg class="mark" viewBox="-250 -250 500 500" aria-hidden="true">
+<defs><path id="arm" d="M -97.8 5.4 24.4 217.1 -31.7 217.6 -64.3 160.7
+-97.2 217.3 -125.1 217.3 -139.4 192.6 -92.6 112.1 -125.8 54.3 Z"/></defs>
+<g fill="#7ebae4"><use href="#arm" transform="rotate(60)"/>
+<use href="#arm" transform="rotate(-60)"/><use href="#arm" transform="rotate(180)"/></g>
+<g fill="#5277c3"><use href="#arm"/><use href="#arm" transform="rotate(120)"/>
+<use href="#arm" transform="rotate(-120)"/></g></svg>'''
+
+
+def page(title, body, canonical, description):
+    esc = html.escape
+    return """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title><meta name="description" content="{description}">
+<meta property="og:type" content="website"><meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}"><meta property="og:url" content="{url}">
+<style>{style}</style></head><body><main>{body}</main></body></html>""".format(
+        title=esc(title, quote=True), description=esc(description, quote=True),
+        url=esc(canonical, quote=True), style=STYLE, body=body)
+
+
+def filename(entry):
+    return "generation-%d-%s.html" % (entry["gen"], entry["hash"])
+
+
+def render_site(state, paths, base_url, destination):
+    base = base_url.rstrip("/") + "/"
+    parsed = urlsplit(base)
+    if parsed.scheme != "https" or not parsed.netloc or parsed.query or parsed.fragment:
+        raise ValueError("Base URL must be an HTTPS URL without a query or fragment")
+    if destination.exists() and any(destination.iterdir()):
+        raise ValueError("Output directory must be empty to avoid publishing stale pages")
+    destination.mkdir(parents=True, exist_ok=True)
+    cards = []
+    for entry in state["generations"]:
+        number = entry["gen"]
+        tag = html.escape(entry["prefix"] + ":" + entry["tag"])
+        store_path = html.escape(paths[number])
+        url = base + filename(entry)
+        share_url = "https://www.linkedin.com/sharing/share-offsite/?url=" + quote(url, safe="")
+        parent = "none" if entry["parent"] is None else str(entry["parent"])
+        status = "current" if number == state["current"] else ("profile root" if entry["root"] else "referenced ancestor")
+        body = (
+            '%s<p class="eyebrow">A little encounter, preserved</p>'
+            '<h1>We met. ✨</h1><div class="card">'
+            '<h2>Generation %d · %s</h2>'
+            '<p>We made a Nix-inspired encounter on a GitHub Universe badge. '
+            'This page is its digital keepsake.</p>'
+            '<p class="meta">Profile state: %s · Previous generation: %s</p>'
+            '<p>Built by Nix as <code>%s</code></p>'
+            '<a class="button" href="%s">Share on LinkedIn</a>'
+            '<a class="button" href="https://github.com/cShirley14/badge-gh">View the project</a>'
+            '</div><p class="meta">Sharing is optional. This path was built by a host; '
+            'it may no longer be present in that host’s Nix store.</p>'
+            '<p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau '
+            'and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>'
+        ) % (MARK, number, tag, status, parent, store_path, html.escape(share_url, quote=True))
+        (destination / filename(entry)).write_text(page(
+            "NixOS Lifelog · Generation %d" % number, body, url,
+            "We met and made a Nix-inspired badge encounter."), encoding="utf-8")
+        cards.append('<div class="card"><a href="%s">Generation %d · %s</a>'
+                     '<p class="meta">%s · previous: %s</p><code>%s</code></div>'
+                     % (filename(entry), number, tag, status, parent, store_path))
+    body = (MARK + '<p class="eyebrow">NixOS Lifelog</p><h1>Encounters, connected.</h1>'
+            '<p>Explore the generations made with a GitHub Universe badge.</p>'
+            '<p class="meta">Previous-generation references form the dependency graph; '
+            'they are not persistent host GC roots.</p>' + "".join(cards) +
+            '<p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau '
+            'and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>')
+    (destination / "index.html").write_text(page(
+        "NixOS Lifelog", body, base, "A little graph of badge encounters."), encoding="utf-8")
+
+
+def build(state):
+    if shutil.which("nix") is None:
+        raise RuntimeError("Nix is required to build the showcase")
+    with tempfile.TemporaryDirectory(prefix="nixos-lifelog-") as directory:
+        temp = Path(directory)
+        shutil.copy2(ROOT / "flake.nix", temp / "flake.nix")
+        shutil.copytree(ROOT / "badge" / "apps" / "nixos_lifelog",
+                        temp / "badge" / "apps" / "nixos_lifelog",
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        (temp / "nixos-lifelog-generations.json").write_text(json.dumps(state), encoding="utf-8")
+        paths = {}
+        for entry in state["generations"]:
+            ref = "path:%s#gen-%d" % (temp, entry["gen"])
+            result = subprocess.run(
+                ["nix", "build", "--no-link", "--print-out-paths", ref],
+                check=True, text=True, stdout=subprocess.PIPE)
+            path = result.stdout.strip()
+            if not path.startswith("/nix/store/") or "\n" in path:
+                raise RuntimeError("Nix did not return one store path")
+            paths[entry["gen"]] = path
+        return paths
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--state", required=True, type=Path, help="Exported badge state JSON")
+    parser.add_argument("--base-url", required=True, help="Public HTTPS site URL")
+    parser.add_argument("--output", required=True, type=Path, help="Directory for generated pages")
+    parser.add_argument("--confirm-public", action="store_true", help="Confirm tags may be published")
+    args = parser.parse_args()
+    if not args.confirm_public:
+        parser.error("--confirm-public is required: generated pages contain encounter tags")
+    try:
+        state = lifelog.validate(json.loads(args.state.read_text(encoding="utf-8")))
+        paths = build(state)
+        render_site(state, paths, args.base_url, args.output)
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
+        print("Showcase generation failed:", exc, file=sys.stderr)
+        return 1
+    print("Generated %d encounter pages in %s" % (len(paths), args.output))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
