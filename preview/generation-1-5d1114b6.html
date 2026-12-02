@@ -14,10 +14,18 @@ a.button{display:inline-block;background:#5277c3;color:white;padding:13px 18px;b
 a{color:#7ebae4}code{overflow-wrap:anywhere;color:#b9daf2}
 .meta{color:#acbbcc}.current{color:#3fb950}.branch{color:#f0883e}
 .graph{overflow-x:auto}.graph svg{display:block}
-.breadcrumbs{font-size:.9rem;color:#acbbcc;margin-bottom:1.5rem}
-.breadcrumbs ol{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:.5rem}
-.breadcrumbs li+li:before{content:"/";margin-right:.5rem;color:#acbbcc}
-</style></head><body><main><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../" data-keep-encounter>Keepsake</a></li><li><a href="./" data-keep-encounter>Generation graph</a></li><li aria-current="page">Generation 1</li></ol></nav><svg class="mark" viewBox="-250 -250 500 500" aria-hidden="true">
+.page-header{display:flex;justify-content:flex-end;margin-bottom:1.5rem}
+.credit{display:inline-flex;align-items:center;gap:.75rem;color:#eaf4ff;text-decoration:none}
+.credit-copy{display:flex;flex-direction:column;align-items:flex-end;gap:.15rem}
+.credit-copy span{color:#acbbcc;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.credit-copy strong{font-size:1.15rem}
+.credit img{width:52px;height:52px;background:white;border-radius:50%}
+.site-nav{display:flex;gap:1.5rem;border-bottom:1px solid #375069;margin-bottom:2rem}
+.site-nav a{color:#acbbcc;text-decoration:none;padding:.7rem 0;border-bottom:2px solid transparent}
+.site-nav a[aria-current="page"]{color:#eaf4ff;border-color:#7ebae4}
+.site-nav a:hover{color:white}a:focus-visible{outline:2px solid #9dcdf0;outline-offset:3px}
+.back-link{display:inline-block;margin-bottom:1rem;text-decoration:none}
+</style></head><body><main><header class="page-header"><a class="credit" href="https://github.com/" aria-label="GitHub, maker of the Universe badge"><span class="credit-copy"><span>Made with</span><strong>GitHub Universe</strong></span><img src="github-logo.png" alt="" width="52" height="52"></a></header><nav class="site-nav" aria-label="Site"><a href="../" data-keep-encounter>Keepsake</a><a href="./" data-keep-encounter>Generation graph</a></nav><a class="back-link" href="./" data-keep-encounter>← All generations</a><svg class="mark" viewBox="-250 -250 500 500" aria-hidden="true">
 <defs><path id="arm" d="M -97.8 5.4 24.4 217.1 -31.7 217.6 -64.3 160.7
 -97.2 217.3 -125.1 217.3 -139.4 192.6 -92.6 112.1 -125.8 54.3 Z"/></defs>
 <g fill="#7ebae4"><use href="#arm" transform="rotate(60)"/>

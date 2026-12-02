@@ -19,25 +19,34 @@
     a { color: #9dcdf0; }
     .button { display: inline-block; margin-top: .5rem; padding: .8rem 1rem; border-radius: .7rem; background: #5277c3; color: white; text-decoration: none; }
     .page-header { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
-    .credit { display: inline-flex; flex-direction: column; align-items: flex-end; gap: .15rem; color: #e9f1fa; text-decoration: none; }
+    .credit { display: inline-flex; align-items: center; gap: .75rem; color: #e9f1fa; text-decoration: none; }
+    .credit-copy { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
+    .credit-logo { width: 52px; height: 52px; background: white; border-radius: 50%; }
     .credit span { color: #abbecf; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
     .credit strong { font-size: 1.15rem; }
     .credit:hover strong { text-decoration: underline; }
     .credit:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 5px; }
     .card-credit { border-top: 1px solid #5277c3; padding-top: 1rem; margin-bottom: 0; color: #abbecf; font-size: .85rem; }
     .graph-preview { display: block; max-width: 100%; height: auto; margin: 1rem 0; }
-    .breadcrumbs { color: #abbecf; font-size: .9rem; margin-bottom: 1.5rem; }
+    .site-nav { display: flex; gap: 1.5rem; border-bottom: 1px solid #375069; margin-bottom: 2rem; }
+    .site-nav a { color: #abbecf; text-decoration: none; padding: .7rem 0; border-bottom: 2px solid transparent; }
+    .site-nav a[aria-current="page"] { color: #e9f1fa; border-color: #7ebae4; }
+    .site-nav a:hover { color: white; }
+    .site-nav a:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 3px; }
   </style>
 </head>
 <body>
   <main>
     <header class="page-header">
       <a class="credit" href="https://github.com/" aria-label="GitHub, maker of the Universe badge">
-        <span>Made with</span>
-        <strong>GitHub Universe</strong>
+        <span class="credit-copy"><span>Made with</span><strong>GitHub Universe</strong></span>
+        <img class="credit-logo" src="github-logo.png" alt="" width="52" height="52">
       </a>
     </header>
-    <nav class="breadcrumbs" aria-label="Breadcrumb"><span aria-current="page">Your keepsake</span></nav>
+    <nav class="site-nav" aria-label="Site">
+      <a href="./" aria-current="page">Keepsake</a>
+      <a href="preview/" data-keep-encounter>Generation graph</a>
+    </nav>
     <div class="flake" aria-hidden="true">❄</div>
     <p class="eyebrow">NixOS Lifelog · GitHub Universe</p>
     <h1>We met.</h1>
