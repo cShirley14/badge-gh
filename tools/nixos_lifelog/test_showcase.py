@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -52,13 +53,31 @@ class ShowcaseTests(unittest.TestCase):
 
     def test_synthetic_notice_on_all_pages(self):
         state = showcase.lifelog.initial_state()
-        entry = showcase.lifelog.add_generation(state, "MET", "CI")
+        entry = showcase.lifelog.add_generation(state, "MET", "CI", "0123456789abcdef")
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "site"
             showcase.render_site(state, {1: "/nix/store/example"}, "https://example.com/",
                                  target, synthetic=True)
             for name in ("index.html", showcase.filename(entry)):
                 self.assertIn("Synthetic test data", (target / name).read_text())
+            self.assertEqual(json.loads((target / "encounters.json").read_text()),
+                             {"version": 1, "encounters": []})
+
+    def test_published_encounter_index_excludes_legacy_entries(self):
+        state = showcase.lifelog.initial_state()
+        showcase.lifelog.add_generation(state, "MET", "CI")
+        entry = showcase.lifelog.add_generation(state, "SES", "NIX", "0123456789abcdef")
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "site"
+            showcase.render_site(state, {1: "/nix/store/first", 2: "/nix/store/second"},
+                                 "https://example.com/", target)
+            self.assertEqual(json.loads((target / "encounters.json").read_text()), {
+                "version": 1,
+                "encounters": [{
+                    "id": "0123456789abcdef", "generation": 2, "category": "SES",
+                    "tag": "NIX", "page": showcase.filename(entry),
+                }],
+            })
 
     def test_child_page_links_to_its_parent(self):
         state = showcase.lifelog.initial_state()

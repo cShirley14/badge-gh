@@ -161,6 +161,14 @@ def render_site(state, paths, base_url, destination, synthetic=False):
                     destination / "github-logo.png")
     graph = render_graph(state)
     (destination / "graph.svg").write_text(graph, encoding="utf-8")
+    encounters = [
+        {"id": entry["id"], "generation": entry["gen"], "category": entry["prefix"],
+         "tag": entry["tag"], "page": filename(entry)}
+        for entry in state["generations"] if entry.get("id") is not None
+    ] if not synthetic else []
+    (destination / "encounters.json").write_text(
+        json.dumps({"version": 1, "encounters": encounters}, separators=(",", ":")) + "\n",
+        encoding="utf-8")
     notice = ('<p class="meta">Synthetic test data; these are not real encounters.</p>'
               if synthetic else "")
     by_number = {entry["gen"]: entry for entry in state["generations"]}

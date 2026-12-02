@@ -18,6 +18,7 @@
     .id { overflow-wrap: anywhere; font-family: monospace; font-size: .85rem; }
     a { color: #9dcdf0; }
     .button { display: inline-block; margin-top: .5rem; padding: .8rem 1rem; border-radius: .7rem; background: #5277c3; color: white; text-decoration: none; }
+    .button[hidden] { display: none; }
     .page-header { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
     .credit { display: inline-flex; align-items: center; gap: .75rem; color: #e9f1fa; text-decoration: none; }
     .credit-copy { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
@@ -62,7 +63,9 @@
       <p class="eyebrow" id="generation"></p>
       <p class="tag" id="tag"></p>
       <p class="muted">Encounter ID: <span class="id" id="encounter-id"></span></p>
-      <p>Created on the badge. This generation is simulated; a real Nix build and GitHub sync are not connected yet.</p>
+      <p>Created on the badge. The badge generation is simulated.</p>
+      <p class="muted" id="build-status" aria-live="polite">Checking for a published Nix build…</p>
+      <a class="button" id="build-link" hidden>View Nix-built generation</a>
       <p class="card-credit">Made with the GitHub Universe badge.</p>
     </section>
     <p id="missing" hidden>This link does not contain a valid encounter. Scan your badge QR to see your keepsake.</p>
@@ -71,7 +74,7 @@
     <p class="muted">Anyone with this link can see its encounter details. It is not proof of a Nix build.</p>
   </main>
   <script>
-    (() => {
+    (async () => {
       const parts = location.hash.slice(1).split(".");
       const [version, id, generation, category, tag] = parts;
       const limits = { MET: 3, ORG: 3, SES: 6, SWG: 3 };
@@ -94,6 +97,31 @@
       document.getElementById("encounter").hidden = false;
       for (const link of document.querySelectorAll("[data-keep-encounter]")) {
         link.hash = location.hash;
+      }
+      const status = document.getElementById("build-status");
+      try {
+        const response = await fetch("preview/encounters.json", { cache: "no-store" });
+        if (!response.ok) throw new Error("Build index unavailable");
+        const index = await response.json();
+        if (index.version !== 1 || !Array.isArray(index.encounters)) {
+          throw new Error("Invalid build index");
+        }
+        const pagePattern = new RegExp("^generation-" + generation + "-[0-9a-f]{8}\\.html$");
+        const entry = index.encounters.find((item) =>
+          item && item.id === id && String(item.generation) === generation &&
+          item.category === category && item.tag === tag &&
+          typeof item.page === "string" && pagePattern.test(item.page));
+        if (!entry) {
+          status.textContent = "No published Nix build found for this keepsake.";
+          return;
+        }
+        const link = document.getElementById("build-link");
+        link.href = "preview/" + entry.page + location.hash;
+        link.hidden = false;
+        status.textContent = "A Nix-built generation is available.";
+      } catch (error) {
+        console.error("Could not check the Nix build index:", error);
+        status.textContent = "Build lookup unavailable. Try again later.";
       }
     })();
   </script>

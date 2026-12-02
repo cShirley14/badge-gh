@@ -31,6 +31,12 @@ The output directory must be empty, preventing old encounter pages from
 accidentally being republished. Deploy its contents to an HTTPS static host.
 The encounter page links to LinkedIn's share dialog and the project; the
 visitor chooses whether to post. LinkedIn determines the final link preview.
+The output also includes `encounters.json`, a public index of built generations
+with encounter IDs, intended for a future QR-to-build lookup. Entries without an
+ID are omitted, and synthetic builds produce an empty index. The index is not
+proof of identity or authorization. The keepsake page checks this index for an
+exact match and links to the Nix-built page when one is present. It reports an
+unavailable lookup rather than assuming a build occurred.
 
 `keepsake/index.html` is the generic immediate-scan page, separate from the
 Nix-built showcase; `keepsake/learn.html` is its linked Nix and AI explainer.
