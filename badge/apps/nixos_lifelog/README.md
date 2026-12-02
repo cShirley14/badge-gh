@@ -4,7 +4,7 @@ NixOS Lifelog turns encounters into a simulated Nix profile timeline.
 
 ## Usage
 
-The attract screen offers Timeline, QR, and Meet on the three bottom buttons.
+The attract screen offers Timeline, QR, and Add on the three bottom buttons.
 In the timeline, on-screen labels identify the bottom buttons: Left opens
 actions, Right cycles through views, and Select adds an encounter. The side Up
 and Down buttons browse generations. The views include an illustrative
@@ -17,7 +17,8 @@ current generation's keepsake, or the project link if there is no generation.
 The keepsake is simulated; actual Nix builds and GitHub sync are not connected
 yet, and scanning does not publish an encounter.
 
-In the tag spinner, Up and Down change a character, Right changes category,
+In the tag spinner, choose Person (`MET`), Organization (`ORG`), Session (`SES`),
+or Swag / Coffee (`SWG`). Up and Down change a character, Right changes category,
 Select advances, and holding Select saves a tag of at least two characters.
 SES supports up to six characters; other categories support up to three.
 Changing categories preserves each category's unfinished entry. Left cancels.

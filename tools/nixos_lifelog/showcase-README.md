@@ -6,7 +6,7 @@ An encounter timeline for the GitHub Universe badge, inspired by Nix generations
 
 ## What it does
 
-- **Meet:** Create a tagged encounter and share an immediate QR keepsake.
+- **Record:** Save a person, organization, session, or swag/coffee tag and share an immediate QR keepsake.
 - **Explore:** Browse the timeline, switch generations, and branch from an earlier one.
 - **Collect:** Preview simulated garbage collection, then confirm before removing entries.
 - **Discover:** Explore a Nix-built dependency graph and learn how Nix relates to AI.

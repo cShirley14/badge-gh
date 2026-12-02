@@ -108,8 +108,14 @@ def render_graph(state):
             child_counts[parent] = child_counts.get(parent, 0) + 1
         positions[entry["gen"]] = (lane, 28 + row * 50)
 
+    labels = {
+        entry["gen"]: "Generation %d · %s: %s%s" % (
+            entry["gen"], lifelog.CATEGORY_LABELS[entry["prefix"]], entry["tag"],
+            " (current)" if entry["gen"] == state["current"] else "")
+        for entry in entries
+    }
     label_x = 45 + next_lane * 36
-    width = label_x + 260
+    width = label_x + max(260, max(len(label) for label in labels.values()) * 10)
     height = 28 + len(entries) * 50
     edges = []
     nodes = []
@@ -127,9 +133,7 @@ def render_graph(state):
                 '<title>Generation %d depends on generation %d</title></path>'
                 % (x, y - 8, midpoint, parent_x, parent_y + 9,
                    number, entry["parent"]))
-        label = "Generation %d · %s:%s%s" % (
-            number, entry["prefix"], entry["tag"],
-            " (current)" if number == state["current"] else "")
+        label = labels[number]
         nodes.append('<a href="%s" data-keep-encounter=""><circle cx="%d" cy="%d" r="7" fill="#5277c3" '
                      'stroke="#b9daf2" stroke-width="2"/>'
                      '<text x="%d" y="%d" fill="#eaf4ff" font-family="sans-serif" '
@@ -163,7 +167,7 @@ def render_site(state, paths, base_url, destination, synthetic=False):
     cards = []
     for entry in state["generations"]:
         number = entry["gen"]
-        tag = html.escape(entry["prefix"] + ":" + entry["tag"])
+        tag = html.escape(lifelog.CATEGORY_LABELS[entry["prefix"]] + ": " + entry["tag"])
         store_path = html.escape(paths[number])
         url = base + filename(entry)
         share_url = "https://www.linkedin.com/sharing/share-offsite/?url=" + quote(url, safe="")
@@ -173,9 +177,9 @@ def render_site(state, paths, base_url, destination, synthetic=False):
         status = "current" if number == state["current"] else ("profile root" if entry["root"] else "referenced ancestor")
         body = (
             '%s%s%s<p class="eyebrow">A little encounter, preserved</p>'
-            '<h1>We met. ✨</h1><div class="card">'
+            '<h1>A moment, kept. ✨</h1><div class="card">'
             '<h2>Generation %d · %s</h2>'
-            '<p>We made a Nix-inspired encounter on a GitHub Universe badge. '
+            '<p>This Nix-inspired generation was made on a GitHub Universe badge. '
             'This page is its digital keepsake.</p>'
             '<p class="meta">Profile state: %s · Previous generation: %s</p>'
             '<p>Built by Nix as <code>%s</code></p>'
@@ -189,7 +193,7 @@ def render_site(state, paths, base_url, destination, synthetic=False):
              store_path, html.escape(share_url, quote=True))
         (destination / filename(entry)).write_text(page(
             "NixOS Lifelog · Generation %d" % number, body, url,
-            "We met and made a Nix-inspired badge encounter."), encoding="utf-8")
+            "A Nix-inspired badge generation, kept to share."), encoding="utf-8")
         cards.append('<div class="card"><a href="%s" data-keep-encounter>Generation %d · %s</a>'
                      '<p class="meta">%s · previous: %s</p><code>%s</code></div>'
                      % (filename(entry), number, tag, status, parent, store_path))

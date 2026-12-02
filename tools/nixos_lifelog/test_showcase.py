@@ -45,7 +45,7 @@ class ShowcaseTests(unittest.TestCase):
         self.assertIn("Generation 2 depends on generation 1", graph)
         self.assertIn("Generation 3 depends on generation 1", graph)
         self.assertIn('href="%s"' % showcase.filename(third), graph)
-        self.assertIn("Generation 3 · ORG:GH (current)", graph)
+        self.assertIn("Generation 3 · Organization: GH (current)", graph)
 
     def test_empty_graph(self):
         self.assertIn("No generations yet", showcase.render_graph(showcase.lifelog.initial_state()))

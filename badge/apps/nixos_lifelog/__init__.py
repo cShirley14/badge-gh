@@ -244,7 +244,7 @@ def draw_attract():
     entry = state["generations"][-1] if state["generations"] else None
     centered("LATEST  %s:%s" % (entry["prefix"], entry["tag"]) if entry else
              "YOUR FIRST ENCOUNTER AWAITS", 190, CYAN)
-    button_hints(("TIMELINE", "QR", "MEET"))
+    button_hints(("TIMELINE", "QR", "ADD"))
 
 
 def draw_header(title, sub):
@@ -297,9 +297,10 @@ def draw_timeline():
 def draw_spinner():
     prefix = lifelog.PREFIXES[prefix_index]
     maximum = 6 if prefix == "SES" else 3
-    category = ("PERSON", "COMPANY", "SESSION CODE", "SWAG / COFFEE")[prefix_index]
+    category = lifelog.CATEGORY_LABELS[prefix].upper()
     draw_header("NEW ENCOUNTER", "%s  /  %s" % (prefix, category))
-    centered("ENTER %s  (2-%d)" % ("A CODE" if prefix == "SES" else "INITIALS", maximum), 58, CYAN)
+    instruction = "INITIALS" if prefix == "MET" else "A CODE"
+    centered("ENTER %s  (2-%d)" % (instruction, maximum), 58, CYAN)
     width = maximum * 32 - 4
     left = (screen.width - width) // 2
     for i in range(maximum):

@@ -2,6 +2,12 @@
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 PREFIXES = ("MET", "ORG", "SES", "SWG")
+CATEGORY_LABELS = {
+    "MET": "Person",
+    "ORG": "Organization",
+    "SES": "Session",
+    "SWG": "Swag / Coffee",
+}
 MAX_GENERATIONS = 100
 KEEPSAKE_URL = "https://cshirley14.github.io/badge-gh/"
 
