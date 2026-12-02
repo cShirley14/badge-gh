@@ -21,6 +21,7 @@ class ShowcaseTests(unittest.TestCase):
             self.assertIn("Generation 1", (target / "graph.svg").read_text())
             self.assertIn("/nix/store/example-lifelog-gen-1", content)
             self.assertIn("linkedin.com/sharing/share-offsite/", content)
+            self.assertIn('href="https://www.linkedin.com/in/chantal-shirley-dartmouth14"', content)
             self.assertIn("https%3A%2F%2Fexample.com%2Flifelog%2Fgeneration-1-", content)
             self.assertIn("Sharing is optional", content)
             self.assertIn('aria-label="Site"', content)

@@ -190,6 +190,8 @@ def render_site(state, paths, base_url, destination, synthetic=False):
             '<h2>Generation %d · %s</h2>'
             '<p>This Nix-inspired generation was made on a GitHub Universe badge. '
             'This page is its digital keepsake.</p>'
+            '<p>Stay connected: <a href="https://www.linkedin.com/in/chantal-shirley-dartmouth14">'
+            'Chantal on LinkedIn</a>.</p>'
             '<p class="meta">Profile state: %s · Previous generation: %s</p>'
             '<p>Built by Nix as <code>%s</code></p>'
             '<a class="button" href="%s">Share on LinkedIn</a>'

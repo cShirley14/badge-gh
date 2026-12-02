@@ -9,6 +9,10 @@ const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
 const learnPage = fs.readFileSync(path.join(__dirname, "keepsake/learn.html"), "utf8");
 const learnScript = learnPage.match(/<script>([\s\S]*?)<\/script>/)[1];
 
+test("keepsake links to Chantal's LinkedIn profile", () => {
+  assert.match(page, /href="https:\/\/www\.linkedin\.com\/in\/chantal-shirley-dartmouth14"/);
+});
+
 async function render(hash, fetchIndex = async () => ({ ok: true, json: async () => ({
   version: 1, encounters: [],
 }) })) {
