@@ -20,12 +20,13 @@
     .button { display: inline-block; margin-top: .5rem; padding: .8rem 1rem; border-radius: .7rem; background: #5277c3; color: white; text-decoration: none; }
     .page-header { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
     .credit { display: inline-flex; flex-direction: column; align-items: flex-end; gap: .15rem; color: #e9f1fa; text-decoration: none; }
-    .credit span { color: #abbecf; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
-    .credit strong { font-size: .95rem; }
+    .credit span { color: #abbecf; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+    .credit strong { font-size: 1.15rem; }
     .credit:hover strong { text-decoration: underline; }
     .credit:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 5px; }
     .card-credit { border-top: 1px solid #5277c3; padding-top: 1rem; margin-bottom: 0; color: #abbecf; font-size: .85rem; }
     .graph-preview { display: block; max-width: 100%; height: auto; margin: 1rem 0; }
+    .breadcrumbs { color: #abbecf; font-size: .9rem; margin-bottom: 1.5rem; }
   </style>
 </head>
 <body>
@@ -36,6 +37,7 @@
         <strong>GitHub Universe</strong>
       </a>
     </header>
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><span aria-current="page">Your keepsake</span></nav>
     <div class="flake" aria-hidden="true">❄</div>
     <p class="eyebrow">NixOS Lifelog · GitHub Universe</p>
     <h1>We met.</h1>
@@ -52,8 +54,8 @@
     <p>Nix can describe and reproduce software environments. Generations let you revisit earlier configurations; this badge is a playful simulation of that idea.</p>
     <h2>A real Nix dependency graph</h2>
     <p class="muted">This is a synthetic example built by Nix, not your encounter. Arrows point to each generation's dependency.</p>
-    <a href="preview/"><img class="graph-preview" src="preview/graph.svg" alt="Example: generation 2 depends on generation 1"></a>
-    <p><a href="preview/">Explore the example graph and store paths</a></p>
+    <a href="preview/" data-keep-encounter><img class="graph-preview" src="preview/graph.svg" alt="Example: generation 2 depends on generation 1"></a>
+    <p><a href="preview/" data-keep-encounter>Explore the example graph and store paths</a></p>
     <a class="button" href="https://github.com/cShirley14/badge-gh">Explore the project</a>
     <p class="muted">Anyone with this link can see its encounter details. It is not proof of a Nix build.</p>
   </main>
@@ -72,6 +74,9 @@
       document.getElementById("tag").textContent = category + " · " + tag;
       document.getElementById("encounter-id").textContent = id;
       document.getElementById("encounter").hidden = false;
+      for (const link of document.querySelectorAll("[data-keep-encounter]")) {
+        link.hash = location.hash;
+      }
     })();
   </script>
 </body>

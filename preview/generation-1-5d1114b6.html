@@ -14,10 +14,17 @@ a.button{display:inline-block;background:#5277c3;color:white;padding:13px 18px;b
 a{color:#7ebae4}code{overflow-wrap:anywhere;color:#b9daf2}
 .meta{color:#acbbcc}.current{color:#3fb950}.branch{color:#f0883e}
 .graph{overflow-x:auto}.graph svg{display:block}
-</style></head><body><main><svg class="mark" viewBox="-250 -250 500 500" aria-hidden="true">
+.breadcrumbs{font-size:.9rem;color:#acbbcc;margin-bottom:1.5rem}
+.breadcrumbs ol{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:.5rem}
+.breadcrumbs li+li:before{content:"/";margin-right:.5rem;color:#acbbcc}
+</style></head><body><main><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../" data-keep-encounter>Keepsake</a></li><li><a href="./" data-keep-encounter>Generation graph</a></li><li aria-current="page">Generation 1</li></ol></nav><svg class="mark" viewBox="-250 -250 500 500" aria-hidden="true">
 <defs><path id="arm" d="M -97.8 5.4 24.4 217.1 -31.7 217.6 -64.3 160.7
 -97.2 217.3 -125.1 217.3 -139.4 192.6 -92.6 112.1 -125.8 54.3 Z"/></defs>
 <g fill="#7ebae4"><use href="#arm" transform="rotate(60)"/>
 <use href="#arm" transform="rotate(-60)"/><use href="#arm" transform="rotate(180)"/></g>
 <g fill="#5277c3"><use href="#arm"/><use href="#arm" transform="rotate(120)"/>
-<use href="#arm" transform="rotate(-120)"/></g></svg><p class="meta">Synthetic example data; these are not real encounters.</p><p class="eyebrow">A little encounter, preserved</p><h1>We met. ✨</h1><div class="card"><h2>Generation 1 · MET:CI</h2><p>We made a Nix-inspired encounter on a GitHub Universe badge. This page is its digital keepsake.</p><p class="meta">Profile state: profile root · Previous generation: none</p><p>Built by Nix as <code>/nix/store/m7wcrh6sfy2dmylhkskpxhs9j35wvd7b-lifelog-gen-1</code></p><a class="button" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fcshirley14.github.io%2Fbadge-gh%2Fpreview%2Fgeneration-1-5d1114b6.html">Share on LinkedIn</a><a class="button" href="https://github.com/cShirley14/badge-gh">View the project</a></div><p class="meta">Sharing is optional. This path was built by a host; it may no longer be present in that host’s Nix store.</p><p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></main></body></html>
+<use href="#arm" transform="rotate(-120)"/></g></svg><p class="meta">Synthetic example data; these are not real encounters.</p><p class="eyebrow">A little encounter, preserved</p><h1>We met. ✨</h1><div class="card"><h2>Generation 1 · MET:CI</h2><p>We made a Nix-inspired encounter on a GitHub Universe badge. This page is its digital keepsake.</p><p class="meta">Profile state: profile root · Previous generation: none</p><p>Built by Nix as <code>/nix/store/m7wcrh6sfy2dmylhkskpxhs9j35wvd7b-lifelog-gen-1</code></p><a class="button" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fcshirley14.github.io%2Fbadge-gh%2Fpreview%2Fgeneration-1-5d1114b6.html">Share on LinkedIn</a><a class="button" href="https://github.com/cShirley14/badge-gh">View the project</a></div><p class="meta">Sharing is optional. This path was built by a host; it may no longer be present in that host’s Nix store.</p><p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></main>
+<script>for(const link of document.querySelectorAll("[data-keep-encounter]")) {
+if(location.hash) { const url = new URL(link.getAttribute("href"), location.href);
+url.hash = location.hash; link.setAttribute("href", url.href); }
+}</script></body></html>
