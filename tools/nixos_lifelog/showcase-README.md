@@ -2,6 +2,18 @@
 
 An encounter timeline for the GitHub Universe badge, inspired by Nix generations.
 
+## What it does
+
+- **Meet:** Create a tagged encounter and share an immediate QR keepsake.
+- **Explore:** Browse the timeline, switch generations, and branch from an earlier one.
+- **Collect:** Preview simulated garbage collection, then confirm before removing entries.
+- **Discover:** Explore a Nix-built dependency graph and learn how Nix relates to AI.
+- **Share:** Open an optional LinkedIn share dialog from a built generation page.
+
+The badge's profile operations are simulations. The current public graph uses
+synthetic test data; phone-assisted sync and builds of real encounters are not
+connected yet.
+
 ## Nix dependency graph
 
 ![Synthetic test graph: generation 2 depends on generation 1](preview/graph.svg)
