@@ -26,6 +26,7 @@ h2{color:#7ebae4}.eyebrow{color:#9eacd0;text-transform:uppercase;letter-spacing:
 a.button{display:inline-block;background:#5277c3;color:white;padding:13px 18px;border-radius:12px;text-decoration:none;margin:8px 8px 0 0}
 a{color:#7ebae4}code{overflow-wrap:anywhere;color:#b9daf2}
 .meta{color:#acbbcc}.current{color:#3fb950}.branch{color:#f0883e}
+.graph{overflow-x:auto}.graph svg{display:block}
 """
 
 MARK = '''<svg class="mark" viewBox="-250 -250 500 500" aria-hidden="true">
@@ -53,6 +54,66 @@ def filename(entry):
     return "generation-%d-%s.html" % (entry["gen"], entry["hash"])
 
 
+def render_graph(state):
+    entries = state["generations"]
+    if not entries:
+        return ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="70" '
+                'viewBox="0 0 300 70" role="img" aria-label="No generations yet.">'
+                '<rect width="300" height="70" rx="12" fill="#162231"/>'
+                '<text x="20" y="40" fill="#eaf4ff" font-family="sans-serif" '
+                'font-size="15">No generations yet.</text></svg>')
+
+    positions = {}
+    child_counts = {}
+    next_lane = 0
+    for row, entry in enumerate(entries):
+        parent = entry["parent"]
+        if parent is None or child_counts.get(parent, 0):
+            lane = next_lane
+            next_lane += 1
+        else:
+            lane = positions[parent][0]
+        if parent is not None:
+            child_counts[parent] = child_counts.get(parent, 0) + 1
+        positions[entry["gen"]] = (lane, 28 + row * 50)
+
+    label_x = 45 + next_lane * 36
+    width = label_x + 260
+    height = 28 + len(entries) * 50
+    edges = []
+    nodes = []
+    for entry in entries:
+        number = entry["gen"]
+        lane, y = positions[number]
+        x = 28 + lane * 36
+        if entry["parent"] is not None:
+            parent_lane, parent_y = positions[entry["parent"]]
+            parent_x = 28 + parent_lane * 36
+            midpoint = (y + parent_y) // 2
+            edges.append(
+                '<path d="M %d %d V %d H %d V %d" fill="none" stroke="#7ebae4" '
+                'stroke-width="2" marker-end="url(#arrow)">'
+                '<title>Generation %d depends on generation %d</title></path>'
+                % (x, y - 8, midpoint, parent_x, parent_y + 9,
+                   number, entry["parent"]))
+        label = "Generation %d · %s:%s%s" % (
+            number, entry["prefix"], entry["tag"],
+            " (current)" if number == state["current"] else "")
+        nodes.append('<a href="%s"><circle cx="%d" cy="%d" r="7" fill="#5277c3" '
+                     'stroke="#b9daf2" stroke-width="2"/>'
+                     '<text x="%d" y="%d" fill="#eaf4ff" font-family="sans-serif" '
+                     'font-size="15">%s</text></a>'
+                     % (filename(entry), x, y, label_x, y + 5, html.escape(label)))
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
+        'role="img" aria-label="Generation dependencies. Arrows point to the previous generation.">'
+        '<rect width="%d" height="%d" rx="12" fill="#162231"/>'
+        '<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" '
+        'orient="auto"><path d="M 0 0 L 6 3 L 0 6 Z" style="fill:#7ebae4;stroke:none"/></marker></defs>'
+        '%s%s</svg>'
+        % (width, height, width, height, width, height, "".join(edges), "".join(nodes)))
+
+
 def render_site(state, paths, base_url, destination):
     base = base_url.rstrip("/") + "/"
     parsed = urlsplit(base)
@@ -61,6 +122,8 @@ def render_site(state, paths, base_url, destination):
     if destination.exists() and any(destination.iterdir()):
         raise ValueError("Output directory must be empty to avoid publishing stale pages")
     destination.mkdir(parents=True, exist_ok=True)
+    graph = render_graph(state)
+    (destination / "graph.svg").write_text(graph, encoding="utf-8")
     cards = []
     for entry in state["generations"]:
         number = entry["gen"]
@@ -94,7 +157,8 @@ def render_site(state, paths, base_url, destination):
     body = (MARK + '<p class="eyebrow">NixOS Lifelog</p><h1>Encounters, connected.</h1>'
             '<p>Explore the generations made with a GitHub Universe badge.</p>'
             '<p class="meta">Previous-generation references form the dependency graph; '
-            'they are not persistent host GC roots.</p>' + "".join(cards) +
+            'they are not persistent host GC roots. Arrows point to dependencies.</p>' +
+            '<div class="graph">' + graph + '</div>' + "".join(cards) +
             '<p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau '
             'and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>')
     (destination / "index.html").write_text(page(

@@ -48,5 +48,7 @@ Nix may need network access to fetch the pinned input on its first run.
 `nix-build.yml` is the source for the public showcase repository's
 `.github/workflows/nix-build.yml`. It builds only the synthetic `ci-state.json`
 fixture, checks that the second store path references the first, and uploads a
-short-lived preview artifact. It does not publish encounter data or connect
-badge sync to GitHub Pages.
+short-lived preview artifact with a generation dependency graph. The public
+README and keepsake page can show a separately published copy of that synthetic
+graph. The workflow does not publish encounter data or connect badge sync to
+GitHub Pages.

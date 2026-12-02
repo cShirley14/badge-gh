@@ -14,6 +14,7 @@ class ShowcaseTests(unittest.TestCase):
             showcase.render_site(state, {1: "/nix/store/example-lifelog-gen-1"},
                                  "https://example.com/lifelog/", target)
             content = (target / showcase.filename(entry)).read_text()
+            self.assertIn("Generation 1", (target / "graph.svg").read_text())
             self.assertIn("/nix/store/example-lifelog-gen-1", content)
             self.assertIn("linkedin.com/sharing/share-offsite/", content)
             self.assertIn("https%3A%2F%2Fexample.com%2Flifelog%2Fgeneration-1-", content)
@@ -25,6 +26,21 @@ class ShowcaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(ValueError):
                 showcase.render_site(showcase.lifelog.initial_state(), {}, "http://example.com", Path(directory))
+
+    def test_graph_shows_branch_dependencies(self):
+        state = showcase.lifelog.initial_state()
+        showcase.lifelog.add_generation(state, "MET", "CI")
+        showcase.lifelog.add_generation(state, "SES", "NIX")
+        showcase.lifelog.switch_generation(state, 1)
+        third = showcase.lifelog.add_generation(state, "ORG", "GH")
+        graph = showcase.render_graph(state)
+        self.assertIn("Generation 2 depends on generation 1", graph)
+        self.assertIn("Generation 3 depends on generation 1", graph)
+        self.assertIn('href="%s"' % showcase.filename(third), graph)
+        self.assertIn("Generation 3 · ORG:GH (current)", graph)
+
+    def test_empty_graph(self):
+        self.assertIn("No generations yet", showcase.render_graph(showcase.lifelog.initial_state()))
 
 
 if __name__ == "__main__":
