@@ -57,7 +57,7 @@ class ShowcaseTests(unittest.TestCase):
             showcase.render_site(state, {1: "/nix/store/example"}, "https://example.com/",
                                  target, synthetic=True)
             for name in ("index.html", showcase.filename(entry)):
-                self.assertIn("Synthetic example data", (target / name).read_text())
+                self.assertIn("Synthetic test data", (target / name).read_text())
 
     def test_child_page_links_to_its_parent(self):
         state = showcase.lifelog.initial_state()

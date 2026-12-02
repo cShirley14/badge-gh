@@ -156,7 +156,7 @@ def render_site(state, paths, base_url, destination, synthetic=False):
                     destination / "github-logo.png")
     graph = render_graph(state)
     (destination / "graph.svg").write_text(graph, encoding="utf-8")
-    notice = ('<p class="meta">Synthetic example data; these are not real encounters.</p>'
+    notice = ('<p class="meta">Synthetic test data; these are not real encounters.</p>'
               if synthetic else "")
     by_number = {entry["gen"]: entry for entry in state["generations"]}
     cards = []

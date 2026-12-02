@@ -22,7 +22,7 @@
     .credit { display: inline-flex; align-items: center; gap: .75rem; color: #e9f1fa; text-decoration: none; }
     .credit-copy { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
     .credit-logo { width: 52px; height: 52px; background: white; border-radius: 50%; }
-    .credit span { color: #abbecf; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+    .credit-copy > span { color: #abbecf; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
     .credit strong { font-size: 1.15rem; }
     .credit:hover strong { text-decoration: underline; }
     .credit:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 5px; }
@@ -33,6 +33,10 @@
     .site-nav a[aria-current="page"] { color: #e9f1fa; border-color: #7ebae4; }
     .site-nav a:hover { color: white; }
     .site-nav a:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 3px; }
+    .learn { margin: 3rem 0; }
+    .learn h3 { margin: 1.6rem 0 .4rem; color: #b9daf2; }
+    .learn p { line-height: 1.55; margin: .4rem 0; }
+    .learn pre { overflow-x: auto; padding: 1rem; border-radius: .7rem; background: #192b3b; color: #d7edff; }
   </style>
 </head>
 <body>
@@ -59,12 +63,24 @@
       <p class="card-credit">Made with the GitHub Universe badge.</p>
     </section>
     <p id="missing" hidden>This link does not contain a valid encounter. Scan your badge QR to see your keepsake.</p>
-    <h2>Why generations?</h2>
-    <p>Nix can describe and reproduce software environments. Generations let you revisit earlier configurations; this badge is a playful simulation of that idea.</p>
+    <section class="learn" aria-labelledby="learn-title">
+      <h2 id="learn-title">A little Nix, explained.</h2>
+      <h3>Describe it once</h3>
+      <p>Nix helps describe and build software environments from explicit inputs. The Nix language is a declarative, functional language for composing those descriptions.</p>
+      <pre><code>{ name = "lifelog"; version = "1.0"; }</code></pre>
+      <p class="muted">That is a Nix value: two named settings, not a build by itself. <a href="https://nix.dev/tutorials/nix-language">Learn the Nix language</a></p>
+      <h3>Keep a way back</h3>
+      <p>Nix profiles have generations. Rollback switches to an earlier one; garbage collection removes store paths no longer reachable from roots. This badge playfully simulates those ideas.</p>
+      <p><a href="https://nix.dev/manual/nix/stable/package-management/profiles">Explore Nix profiles</a> · <a href="https://nix.dev/manual/nix/stable/package-management/garbage-collection">How garbage collection works</a></p>
+      <h3>Why it matters for AI</h3>
+      <p>Pinning tools and dependencies can make AI environments easier to rebuild, audit, and compare. It can help supply-chain security, but it does not make untrusted inputs safe on its own.</p>
+      <p>Rebuilding the environment is not the same as guaranteeing identical model outputs: randomness, hardware, and nondeterministic operations also matter. <a href="https://docs.pytorch.org/docs/stable/notes/randomness.html">Read about reproducibility in PyTorch</a></p>
+      <p><a href="https://nix.dev/">Start exploring Nix</a></p>
+    </section>
     <h2>A real Nix dependency graph</h2>
-    <p class="muted">This is a synthetic example built by Nix, not your encounter. Arrows point to each generation's dependency.</p>
-    <a href="preview/" data-keep-encounter><img class="graph-preview" src="preview/graph.svg" alt="Example: generation 2 depends on generation 1"></a>
-    <p><a href="preview/" data-keep-encounter>Explore the example graph and store paths</a></p>
+    <p class="muted">This graph uses synthetic test data built by Nix, not your encounter. Arrows point to each generation's dependency.</p>
+    <a href="preview/" data-keep-encounter><img class="graph-preview" src="preview/graph.svg" alt="Synthetic graph: generation 2 depends on generation 1"></a>
+    <p><a href="preview/" data-keep-encounter>Explore the graph and store paths</a></p>
     <a class="button" href="https://github.com/cShirley14/badge-gh">Explore the project</a>
     <p class="muted">Anyone with this link can see its encounter details. It is not proof of a Nix build.</p>
   </main>
