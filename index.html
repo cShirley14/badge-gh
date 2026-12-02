@@ -18,10 +18,23 @@
     .id { overflow-wrap: anywhere; font-family: monospace; font-size: .85rem; }
     a { color: #9dcdf0; }
     .button { display: inline-block; margin-top: .5rem; padding: .8rem 1rem; border-radius: .7rem; background: #5277c3; color: white; text-decoration: none; }
+    .page-header { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
+    .credit { display: inline-flex; flex-direction: column; align-items: flex-end; gap: .15rem; color: #e9f1fa; text-decoration: none; }
+    .credit span { color: #abbecf; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+    .credit strong { font-size: .95rem; }
+    .credit:hover strong { text-decoration: underline; }
+    .credit:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 5px; }
+    .card-credit { border-top: 1px solid #5277c3; padding-top: 1rem; margin-bottom: 0; color: #abbecf; font-size: .85rem; }
   </style>
 </head>
 <body>
   <main>
+    <header class="page-header">
+      <a class="credit" href="https://github.com/" aria-label="GitHub, maker of the Universe badge">
+        <span>Made with</span>
+        <strong>GitHub Universe</strong>
+      </a>
+    </header>
     <div class="flake" aria-hidden="true">❄</div>
     <p class="eyebrow">NixOS Lifelog · GitHub Universe</p>
     <h1>We met.</h1>
@@ -31,6 +44,7 @@
       <p class="tag" id="tag"></p>
       <p class="muted">Encounter ID: <span class="id" id="encounter-id"></span></p>
       <p>Created on the badge. This generation is simulated; a real Nix build and GitHub sync are not connected yet.</p>
+      <p class="card-credit">Made with the GitHub Universe badge.</p>
     </section>
     <p id="missing" hidden>This link does not contain a valid encounter. Scan your badge QR to see your keepsake.</p>
     <h2>Why generations?</h2>
