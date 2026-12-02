@@ -14,7 +14,7 @@ function render(hash) {
   for (const id of ["encounter", "missing", "generation", "tag", "encounter-id"]) {
     elements[id] = { hidden: true, textContent: "" };
   }
-  elements.links = Array.from({ length: 5 }, () => ({ hash: "" }));
+  elements.links = Array.from({ length: 6 }, () => ({ hash: "" }));
   vm.runInNewContext(script, {
     location: { hash },
     document: {
@@ -47,7 +47,7 @@ test("malformed and unsupported links do not display an encounter", () => {
 });
 
 test("the learning page preserves the keepsake link when navigating back", () => {
-  const links = [{ hash: "" }, { hash: "" }];
+  const links = [{ hash: "" }, { hash: "" }, { hash: "" }];
   const hash = "#1.0123456789abcdef.2.MET.OK";
   vm.runInNewContext(learnScript, {
     location: { hash },
@@ -55,4 +55,5 @@ test("the learning page preserves the keepsake link when navigating back", () =>
   });
   assert.equal(links[0].hash, hash);
   assert.equal(links[1].hash, hash);
+  assert.equal(links[2].hash, hash);
 });

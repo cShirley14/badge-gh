@@ -28,6 +28,8 @@
     .credit:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 5px; }
     .card-credit { border-top: 1px solid #5277c3; padding-top: 1rem; margin-bottom: 0; color: #abbecf; font-size: .85rem; }
     .graph-preview { display: block; max-width: 100%; height: auto; margin: 1rem 0; }
+    .graph-feature { margin: 0 0 2.5rem; }
+    .graph-feature figcaption { color: #abbecf; font-size: .9rem; line-height: 1.5; }
     .site-nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; border-bottom: 1px solid #375069; margin-bottom: 2rem; }
     .site-nav a { color: #abbecf; text-decoration: none; padding: .7rem 0; border-bottom: 2px solid transparent; }
     .site-nav a[aria-current="page"] { color: #e9f1fa; border-color: #7ebae4; }
@@ -44,10 +46,14 @@
       </a>
     </header>
     <nav class="site-nav" aria-label="Site">
-      <a href="./" aria-current="page">Keepsake</a>
+      <a href="./" data-keep-encounter aria-current="page">Keepsake</a>
       <a href="preview/" data-keep-encounter>Generation graph</a>
       <a href="learn.html" data-keep-encounter>Nix + AI</a>
     </nav>
+    <figure class="graph-feature">
+      <a href="preview/" data-keep-encounter><img class="graph-preview" src="preview/graph.svg" alt="Synthetic graph: generation 2 depends on generation 1"></a>
+      <figcaption>Nix-built graph using synthetic test data, not your encounter. <a href="preview/" data-keep-encounter>Explore the graph</a>.</figcaption>
+    </figure>
     <div class="flake" aria-hidden="true">❄</div>
     <p class="eyebrow">NixOS Lifelog · GitHub Universe</p>
     <h1>We met.</h1>
@@ -60,10 +66,6 @@
       <p class="card-credit">Made with the GitHub Universe badge.</p>
     </section>
     <p id="missing" hidden>This link does not contain a valid encounter. Scan your badge QR to see your keepsake.</p>
-    <h2>A real Nix dependency graph</h2>
-    <p class="muted">This graph uses synthetic test data built by Nix, not your encounter. Arrows point to each generation's dependency.</p>
-    <a href="preview/" data-keep-encounter><img class="graph-preview" src="preview/graph.svg" alt="Synthetic graph: generation 2 depends on generation 1"></a>
-    <p><a href="preview/" data-keep-encounter>Explore the graph and store paths</a></p>
     <p>Curious about Nix and AI? <a href="learn.html" data-keep-encounter>Explore the ideas</a>.</p>
     <a class="button" href="https://github.com/cShirley14/badge-gh">Explore the project</a>
     <p class="muted">Anyone with this link can see its encounter details. It is not proof of a Nix build.</p>
