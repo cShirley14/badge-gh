@@ -185,7 +185,7 @@ def render_site(state, paths, base_url, destination, synthetic=False):
         share_url = "https://www.linkedin.com/sharing/share-offsite/?url=" + quote(url, safe="")
         draft = (
             "Met someone who was just as excited to turn a hello into an “immutable” keepsake. ❄️\n\n"
-            "We gave our meeting a Nix-inspired generation—because apparently even introductions deserve a little version history.\n\n"
+            "We gave our meeting a Nix-inspired generation, because apparently even introductions deserve a little version history.\n\n"
             "#GitHubUniverse #NixOS"
             if entry["prefix"] == "MET" else
             "A little moment from GitHub Universe, now a Nix-inspired generation. ❄️\n\n"
