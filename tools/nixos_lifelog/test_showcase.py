@@ -22,6 +22,10 @@ class ShowcaseTests(unittest.TestCase):
             self.assertIn("/nix/store/example-lifelog-gen-1", content)
             self.assertIn("linkedin.com/sharing/share-offsite/", content)
             self.assertIn('href="https://www.linkedin.com/in/chantal-shirley-dartmouth14"', content)
+            self.assertIn("immutable", content)
+            self.assertIn('id="copy-draft"', content)
+            self.assertIn('src="share.js"', content)
+            self.assertTrue((target / "share.js").is_file())
             self.assertIn("https%3A%2F%2Fexample.com%2Flifelog%2Fgeneration-1-", content)
             self.assertIn("Sharing is optional", content)
             self.assertIn('aria-label="Site"', content)
@@ -97,6 +101,7 @@ class ShowcaseTests(unittest.TestCase):
                 self.assertEqual("Nix-built graph of published generations" in homepage, not synthetic)
                 self.assertTrue((output / "learn.html").is_file())
                 self.assertTrue((output / "github-logo.png").is_file())
+                self.assertTrue((output / "share.js").is_file())
                 self.assertTrue((output / "preview" / "encounters.json").is_file())
                 with self.assertRaises(ValueError):
                     assemble_site.assemble(preview, output, synthetic)

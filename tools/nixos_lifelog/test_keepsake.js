@@ -8,6 +8,7 @@ const page = fs.readFileSync(path.join(__dirname, "keepsake/index.html"), "utf8"
 const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
 const learnPage = fs.readFileSync(path.join(__dirname, "keepsake/learn.html"), "utf8");
 const learnScript = learnPage.match(/<script>([\s\S]*?)<\/script>/)[1];
+const shareScript = fs.readFileSync(path.join(__dirname, "keepsake/share.js"), "utf8");
 
 test("keepsake links to Chantal's LinkedIn profile", () => {
   assert.match(page, /href="https:\/\/www\.linkedin\.com\/in\/chantal-shirley-dartmouth14"/);
@@ -18,12 +19,12 @@ async function render(hash, fetchIndex = async () => ({ ok: true, json: async ()
 }) })) {
   const elements = {};
   for (const id of ["encounter", "missing", "generation", "tag", "encounter-id", "headline",
-    "build-status", "build-link"]) {
+    "build-status", "build-link", "share-draft", "linkedin-share"]) {
     elements[id] = { hidden: true, textContent: "" };
   }
   elements.links = Array.from({ length: 6 }, () => ({ hash: "" }));
   await vm.runInNewContext(script, {
-    location: { hash },
+    location: { hash, href: `https://example.com/${hash}` },
     fetch: fetchIndex,
     console: { error() {} },
     document: {
@@ -46,8 +47,32 @@ test("valid generation link shows its specific result", async () => {
   assert.equal(result.links[4].hash, "#1.0123456789abcdef.2.MET.OK");
   assert.equal(result["build-status"].textContent, "No published Nix build found for this keepsake.");
   assert.equal(result["build-link"].hidden, true);
+  assert.match(result["share-draft"].value, /immutable/);
+  assert.equal(result["linkedin-share"].href,
+    "https://www.linkedin.com/sharing/share-offsite/?url=" +
+    encodeURIComponent("https://example.com/#1.0123456789abcdef.2.MET.OK"));
 });
 
+test("the draft can be copied or selected when clipboard access fails", async () => {
+  for (const available of [true, false]) {
+    let handler;
+    let copied;
+    let selected = false;
+    const draft = { value: "A draft", focus() {}, select() { selected = true; } };
+    const button = { addEventListener(event, callback) { handler = callback; } };
+    const status = { textContent: "" };
+    vm.runInNewContext(shareScript, {
+      document: { getElementById: (id) => ({
+        "share-draft": draft, "copy-draft": button, "copy-status": status,
+      })[id] },
+      navigator: available ? { clipboard: { writeText: async (value) => { copied = value; } } } : {},
+    });
+    await handler();
+    assert.equal(copied, available ? "A draft" : undefined);
+    assert.equal(selected, !available);
+    assert.match(status.textContent, available ? /Copied/ : /Select and copy/);
+  }
+});
 test("non-person categories have clear labels and appropriate headlines", async () => {
   for (const [category, label, headline] of [
     ["ORG", "Organization", "A connection, kept."],

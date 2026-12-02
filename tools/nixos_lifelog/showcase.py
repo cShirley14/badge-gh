@@ -24,7 +24,8 @@ h1{font-size:clamp(2.4rem,11vw,4rem);line-height:1.05;margin:.6rem 0}
 h2{color:#7ebae4}.eyebrow{color:#7ebae4;font-size:.8rem;text-transform:uppercase;letter-spacing:.14em}
 .card{background:#203648;border:1px solid #5277c3;border-radius:1.2rem;padding:1.4rem;margin:1.5rem 0}
 .mark{width:72px;height:auto;aspect-ratio:1;float:right;margin-left:12px}
-a.button{display:inline-block;background:#5277c3;color:white;padding:.8rem 1rem;border-radius:.7rem;text-decoration:none;margin:.5rem .5rem 0 0}
+.button{display:inline-block;background:#5277c3;color:white;padding:.8rem 1rem;border:0;border-radius:.7rem;text-decoration:none;margin:.5rem .5rem 0 0;font:inherit;cursor:pointer}
+textarea{box-sizing:border-box;display:block;width:100%;margin-top:.6rem;padding:.8rem;border:1px solid #7ebae4;border-radius:.5rem;background:#121e2b;color:#e9f1fa;font:inherit;line-height:1.5;resize:vertical}
 a{color:#9dcdf0}code{overflow-wrap:anywhere;color:#b9daf2}
 .meta{color:#abbecf}.current{color:#3fb950}.branch{color:#f0883e}
 .graph{overflow-x:auto}.graph svg{display:block}
@@ -61,7 +62,7 @@ def page(title, body, canonical, description):
 <script>for(const link of document.querySelectorAll("[data-keep-encounter]")) {{
 if(location.hash) {{ const url = new URL(link.getAttribute("href"), location.href);
 url.hash = location.hash; link.setAttribute("href", url.href); }}
-}}</script></body></html>""".format(
+}}</script><script src="share.js" defer></script></body></html>""".format(
         title=esc(title, quote=True), description=esc(description, quote=True),
         url=esc(canonical, quote=True), style=STYLE, body=body)
 
@@ -160,6 +161,8 @@ def render_site(state, paths, base_url, destination, synthetic=False):
     destination.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / "tools" / "nixos_lifelog" / "keepsake" / "github-logo.png",
                     destination / "github-logo.png")
+    shutil.copyfile(ROOT / "tools" / "nixos_lifelog" / "keepsake" / "share.js",
+                    destination / "share.js")
     graph = render_graph(state)
     (destination / "graph.svg").write_text(graph, encoding="utf-8")
     encounters = [
@@ -180,6 +183,15 @@ def render_site(state, paths, base_url, destination, synthetic=False):
         store_path = html.escape(paths[number])
         url = base + filename(entry)
         share_url = "https://www.linkedin.com/sharing/share-offsite/?url=" + quote(url, safe="")
+        draft = (
+            "Met someone who was just as excited to turn a hello into an “immutable” keepsake. ❄️\n\n"
+            "We gave our meeting a Nix-inspired generation—because apparently even introductions deserve a little version history.\n\n"
+            "#GitHubUniverse #NixOS"
+            if entry["prefix"] == "MET" else
+            "A little moment from GitHub Universe, now a Nix-inspired generation. ❄️\n\n"
+            "Because apparently even a good memory deserves a little version history.\n\n"
+            "#GitHubUniverse #NixOS"
+        )
         parent = ("none" if entry["parent"] is None else
                   '<a href="%s" data-keep-encounter>Generation %d</a>' %
                   (filename(by_number[entry["parent"]]), entry["parent"]))
@@ -194,14 +206,18 @@ def render_site(state, paths, base_url, destination, synthetic=False):
             'Chantal on LinkedIn</a>.</p>'
             '<p class="meta">Profile state: %s · Previous generation: %s</p>'
             '<p>Built by Nix as <code>%s</code></p>'
-            '<a class="button" href="%s">Share on LinkedIn</a>'
+            '<label for="share-draft">A little LinkedIn draft, if you\'d like to share:</label>'
+            '<textarea id="share-draft" rows="7">%s</textarea>'
+            '<button class="button" id="copy-draft" type="button">Copy draft</button>'
+            '<a class="button" href="%s">Open LinkedIn</a>'
+            '<p class="meta" id="copy-status" aria-live="polite">Copy the draft, then paste it into LinkedIn.</p>'
             '<a class="button" href="https://github.com/cShirley14/badge-gh">View the project</a>'
             '</div><p class="meta">Sharing is optional. This path was built by a host; '
             'it may no longer be present in that host’s Nix store.</p>'
             '<p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau '
             'and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>'
         ) % (navigation(number), MARK, notice, number, tag, status, parent,
-             store_path, html.escape(share_url, quote=True))
+             store_path, html.escape(draft), html.escape(share_url, quote=True))
         (destination / filename(entry)).write_text(page(
             "NixOS Lifelog · Generation %d" % number, body, url,
             "A Nix-inspired badge generation, kept to share."), encoding="utf-8")
