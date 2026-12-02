@@ -42,6 +42,16 @@ class ShowcaseTests(unittest.TestCase):
     def test_empty_graph(self):
         self.assertIn("No generations yet", showcase.render_graph(showcase.lifelog.initial_state()))
 
+    def test_synthetic_notice_on_all_pages(self):
+        state = showcase.lifelog.initial_state()
+        entry = showcase.lifelog.add_generation(state, "MET", "CI")
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "site"
+            showcase.render_site(state, {1: "/nix/store/example"}, "https://example.com/",
+                                 target, synthetic=True)
+            for name in ("index.html", showcase.filename(entry)):
+                self.assertIn("Synthetic example data", (target / name).read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -114,7 +114,7 @@ def render_graph(state):
         % (width, height, width, height, width, height, "".join(edges), "".join(nodes)))
 
 
-def render_site(state, paths, base_url, destination):
+def render_site(state, paths, base_url, destination, synthetic=False):
     base = base_url.rstrip("/") + "/"
     parsed = urlsplit(base)
     if parsed.scheme != "https" or not parsed.netloc or parsed.query or parsed.fragment:
@@ -124,6 +124,8 @@ def render_site(state, paths, base_url, destination):
     destination.mkdir(parents=True, exist_ok=True)
     graph = render_graph(state)
     (destination / "graph.svg").write_text(graph, encoding="utf-8")
+    notice = ('<p class="meta">Synthetic example data; these are not real encounters.</p>'
+              if synthetic else "")
     cards = []
     for entry in state["generations"]:
         number = entry["gen"]
@@ -134,7 +136,7 @@ def render_site(state, paths, base_url, destination):
         parent = "none" if entry["parent"] is None else str(entry["parent"])
         status = "current" if number == state["current"] else ("profile root" if entry["root"] else "referenced ancestor")
         body = (
-            '%s<p class="eyebrow">A little encounter, preserved</p>'
+            '%s%s<p class="eyebrow">A little encounter, preserved</p>'
             '<h1>We met. ✨</h1><div class="card">'
             '<h2>Generation %d · %s</h2>'
             '<p>We made a Nix-inspired encounter on a GitHub Universe badge. '
@@ -147,14 +149,14 @@ def render_site(state, paths, base_url, destination):
             'it may no longer be present in that host’s Nix store.</p>'
             '<p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau '
             'and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>'
-        ) % (MARK, number, tag, status, parent, store_path, html.escape(share_url, quote=True))
+        ) % (MARK, notice, number, tag, status, parent, store_path, html.escape(share_url, quote=True))
         (destination / filename(entry)).write_text(page(
             "NixOS Lifelog · Generation %d" % number, body, url,
             "We met and made a Nix-inspired badge encounter."), encoding="utf-8")
         cards.append('<div class="card"><a href="%s">Generation %d · %s</a>'
                      '<p class="meta">%s · previous: %s</p><code>%s</code></div>'
                      % (filename(entry), number, tag, status, parent, store_path))
-    body = (MARK + '<p class="eyebrow">NixOS Lifelog</p><h1>Encounters, connected.</h1>'
+    body = (MARK + notice + '<p class="eyebrow">NixOS Lifelog</p><h1>Encounters, connected.</h1>'
             '<p>Explore the generations made with a GitHub Universe badge.</p>'
             '<p class="meta">Previous-generation references form the dependency graph; '
             'they are not persistent host GC roots. Arrows point to dependencies.</p>' +
@@ -194,13 +196,14 @@ def main():
     parser.add_argument("--base-url", required=True, help="Public HTTPS site URL")
     parser.add_argument("--output", required=True, type=Path, help="Directory for generated pages")
     parser.add_argument("--confirm-public", action="store_true", help="Confirm tags may be published")
+    parser.add_argument("--synthetic", action="store_true", help="Label the pages as example data")
     args = parser.parse_args()
     if not args.confirm_public:
         parser.error("--confirm-public is required: generated pages contain encounter tags")
     try:
         state = lifelog.validate(json.loads(args.state.read_text(encoding="utf-8")))
         paths = build(state)
-        render_site(state, paths, args.base_url, args.output)
+        render_site(state, paths, args.base_url, args.output, synthetic=args.synthetic)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         print("Showcase generation failed:", exc, file=sys.stderr)
         return 1

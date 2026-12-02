@@ -37,7 +37,7 @@ jobs:
           python3 tools/nixos_lifelog/showcase.py \
             --state tools/nixos_lifelog/ci-state.json \
             --base-url https://cshirley14.github.io/badge-gh/preview/ \
-            --output "$RUNNER_TEMP/nixos-lifelog-preview" --confirm-public
+            --output "$RUNNER_TEMP/nixos-lifelog-preview" --confirm-public --synthetic
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: synthetic-nix-lifelog-preview
