@@ -21,10 +21,10 @@ class ShowcaseTests(unittest.TestCase):
             self.assertIn("linkedin.com/sharing/share-offsite/", content)
             self.assertIn("https%3A%2F%2Fexample.com%2Flifelog%2Fgeneration-1-", content)
             self.assertIn("Sharing is optional", content)
-            self.assertIn('aria-label="Breadcrumb"', content)
-            self.assertIn('<li aria-current="page">Generation 1</li>', content)
+            self.assertIn('aria-label="Site"', content)
+            self.assertIn('>← All generations</a>', content)
             index = (target / "index.html").read_text()
-            self.assertIn('<li aria-current="page">Generation graph</li>', index)
+            self.assertIn('aria-current="page">Generation graph</a>', index)
             self.assertIn('href="../" data-keep-encounter', index)
             with self.assertRaises(ValueError):
                 showcase.render_site(state, {1: "/nix/store/example"}, "https://example.com", target)

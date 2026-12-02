@@ -12,7 +12,7 @@ function render(hash) {
   for (const id of ["encounter", "missing", "generation", "tag", "encounter-id"]) {
     elements[id] = { hidden: true, textContent: "" };
   }
-  elements.links = [{ hash: "" }, { hash: "" }];
+  elements.links = [{ hash: "" }, { hash: "" }, { hash: "" }];
   vm.runInNewContext(script, {
     location: { hash },
     document: {

@@ -27,9 +27,17 @@ a.button{display:inline-block;background:#5277c3;color:white;padding:13px 18px;b
 a{color:#7ebae4}code{overflow-wrap:anywhere;color:#b9daf2}
 .meta{color:#acbbcc}.current{color:#3fb950}.branch{color:#f0883e}
 .graph{overflow-x:auto}.graph svg{display:block}
-.breadcrumbs{font-size:.9rem;color:#acbbcc;margin-bottom:1.5rem}
-.breadcrumbs ol{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:.5rem}
-.breadcrumbs li+li:before{content:"/";margin-right:.5rem;color:#acbbcc}
+.page-header{display:flex;justify-content:flex-end;margin-bottom:1.5rem}
+.credit{display:inline-flex;align-items:center;gap:.75rem;color:#eaf4ff;text-decoration:none}
+.credit-copy{display:flex;flex-direction:column;align-items:flex-end;gap:.15rem}
+.credit-copy span{color:#acbbcc;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.credit-copy strong{font-size:1.15rem}
+.credit img{width:52px;height:52px;background:white;border-radius:50%}
+.site-nav{display:flex;gap:1.5rem;border-bottom:1px solid #375069;margin-bottom:2rem}
+.site-nav a{color:#acbbcc;text-decoration:none;padding:.7rem 0;border-bottom:2px solid transparent}
+.site-nav a[aria-current="page"]{color:#eaf4ff;border-color:#7ebae4}
+.site-nav a:hover{color:white}a:focus-visible{outline:2px solid #9dcdf0;outline-offset:3px}
+.back-link{display:inline-block;margin-bottom:1rem;text-decoration:none}
 """
 
 MARK = '''<svg class="mark" viewBox="-250 -250 500 500" aria-hidden="true">
@@ -61,14 +69,19 @@ def filename(entry):
     return "generation-%d-%s.html" % (entry["gen"], entry["hash"])
 
 
-def breadcrumbs(number=None):
-    items = ['<li><a href="../" data-keep-encounter>Keepsake</a></li>']
-    if number is None:
-        items.append('<li aria-current="page">Generation graph</li>')
-    else:
-        items.append('<li><a href="./" data-keep-encounter>Generation graph</a></li>')
-        items.append('<li aria-current="page">Generation %d</li>' % number)
-    return '<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>%s</ol></nav>' % "".join(items)
+def navigation(number=None):
+    current = ' aria-current="page"' if number is None else ""
+    back = ('<a class="back-link" href="./" data-keep-encounter>← All generations</a>'
+            if number is not None else "")
+    return (
+        '<header class="page-header"><a class="credit" href="https://github.com/" '
+        'aria-label="GitHub, maker of the Universe badge"><span class="credit-copy">'
+        '<span>Made with</span><strong>GitHub Universe</strong></span>'
+        '<img src="github-logo.png" alt="" width="52" height="52"></a></header>'
+        '<nav class="site-nav" aria-label="Site">'
+        '<a href="../" data-keep-encounter>Keepsake</a>'
+        '<a href="./" data-keep-encounter%s>Generation graph</a></nav>%s'
+        % (current, back))
 
 
 def render_graph(state):
@@ -139,6 +152,8 @@ def render_site(state, paths, base_url, destination, synthetic=False):
     if destination.exists() and any(destination.iterdir()):
         raise ValueError("Output directory must be empty to avoid publishing stale pages")
     destination.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / "tools" / "nixos_lifelog" / "keepsake" / "github-logo.png",
+                    destination / "github-logo.png")
     graph = render_graph(state)
     (destination / "graph.svg").write_text(graph, encoding="utf-8")
     notice = ('<p class="meta">Synthetic example data; these are not real encounters.</p>'
@@ -169,7 +184,7 @@ def render_site(state, paths, base_url, destination, synthetic=False):
             'it may no longer be present in that host’s Nix store.</p>'
             '<p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau '
             'and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>'
-        ) % (breadcrumbs(number), MARK, notice, number, tag, status, parent,
+        ) % (navigation(number), MARK, notice, number, tag, status, parent,
              store_path, html.escape(share_url, quote=True))
         (destination / filename(entry)).write_text(page(
             "NixOS Lifelog · Generation %d" % number, body, url,
@@ -177,7 +192,7 @@ def render_site(state, paths, base_url, destination, synthetic=False):
         cards.append('<div class="card"><a href="%s" data-keep-encounter>Generation %d · %s</a>'
                      '<p class="meta">%s · previous: %s</p><code>%s</code></div>'
                      % (filename(entry), number, tag, status, parent, store_path))
-    body = (breadcrumbs() + MARK + notice + '<p class="eyebrow">NixOS Lifelog</p><h1>Encounters, connected.</h1>'
+    body = (navigation() + MARK + notice + '<p class="eyebrow">NixOS Lifelog</p><h1>Encounters, connected.</h1>'
             '<p>Explore the generations made with a GitHub Universe badge.</p>'
             '<p class="meta">Previous-generation references form the dependency graph; '
             'they are not persistent host GC roots. Arrows point to dependencies.</p>' +
