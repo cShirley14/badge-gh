@@ -1,6 +1,8 @@
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import showcase
 
@@ -51,6 +53,17 @@ class ShowcaseTests(unittest.TestCase):
                                  target, synthetic=True)
             for name in ("index.html", showcase.filename(entry)):
                 self.assertIn("Synthetic example data", (target / name).read_text())
+
+    def test_build_rejects_missing_parent_reference(self):
+        state = showcase.lifelog.initial_state()
+        showcase.lifelog.add_generation(state, "MET", "CI")
+        showcase.lifelog.add_generation(state, "SES", "NIX")
+        outputs = ["/nix/store/first\n", "/nix/store/second\n", ""]
+        results = [SimpleNamespace(stdout=output) for output in outputs]
+        with patch.object(showcase.shutil, "which", return_value="/usr/bin/nix"), \
+             patch.object(showcase.subprocess, "run", side_effect=results):
+            with self.assertRaisesRegex(RuntimeError, "does not reference its parent"):
+                showcase.build(state)
 
 
 if __name__ == "__main__":

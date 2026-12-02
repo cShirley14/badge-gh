@@ -187,6 +187,13 @@ def build(state):
             if not path.startswith("/nix/store/") or "\n" in path:
                 raise RuntimeError("Nix did not return one store path")
             paths[entry["gen"]] = path
+            if entry["parent"] is not None:
+                references = subprocess.run(
+                    ["nix-store", "--query", "--references", path],
+                    check=True, text=True, stdout=subprocess.PIPE).stdout.splitlines()
+                if paths[entry["parent"]] not in references:
+                    raise RuntimeError(
+                        "Generation %d does not reference its parent store path" % entry["gen"])
         return paths
 
 

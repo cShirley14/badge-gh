@@ -8,6 +8,8 @@ The root `flake.nix` pins Nixpkgs to a Git revision and exports `gen-N` for
 each recorded generation, `default` for the current generation, `badge-app`,
 and a Python development shell. Each generation's output embeds its parent's
 store path, so `nix-store -q --tree <path>` can show the dependency chain.
+Before generating the graph, the tool checks every child output's actual Nix
+store references for its parent's output and fails if a reference is missing.
 These outputs are not Nix profile generations or durable GC roots. Their
 paths may disappear when the build host collects its store.
 
