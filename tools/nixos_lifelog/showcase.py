@@ -23,7 +23,7 @@ main{max-width:38rem;margin:auto;padding:2rem 1.4rem}
 h1{font-size:clamp(2.4rem,11vw,4rem);line-height:1.05;margin:.6rem 0}
 h2{color:#7ebae4}.eyebrow{color:#7ebae4;font-size:.8rem;text-transform:uppercase;letter-spacing:.14em}
 .card{background:#203648;border:1px solid #5277c3;border-radius:1.2rem;padding:1.4rem;margin:1.5rem 0}
-.flake{float:right;width:88px;height:auto;margin:0 0 12px 12px}
+.flake{float:right;width:120px;height:auto;margin:0 0 12px 12px}
 .button{display:inline-block;background:#5277c3;color:white;padding:.8rem 1rem;border:0;border-radius:.7rem;text-decoration:none;margin:.5rem .5rem 0 0;font:inherit;cursor:pointer}
 textarea{box-sizing:border-box;display:block;width:100%;margin-top:.6rem;padding:.8rem;border:1px solid #7ebae4;border-radius:.5rem;background:#121e2b;color:#e9f1fa;font:inherit;line-height:1.5;resize:vertical}
 a{color:#9dcdf0}code{overflow-wrap:anywhere;color:#b9daf2}
@@ -55,7 +55,7 @@ a{color:#9dcdf0}code{overflow-wrap:anywhere;color:#b9daf2}
 .back-link{display:inline-block;margin-bottom:1rem;text-decoration:none}
 """
 
-MARK = '<img class="flake" src="nixos-logomark.svg" alt="" width="88" height="82">'
+MARK = '<img class="flake" src="nixos-logomark.svg" alt="" width="120" height="111">'
 
 
 def page(title, body, canonical, description):
