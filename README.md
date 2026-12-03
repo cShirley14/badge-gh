@@ -1,27 +1,34 @@
 # NixOS Lifelog
 
-![Synthetic test graph: generation 2 depends on generation 1](preview/graph.svg)
+[![Latest NixOS Lifelog generations, newest first](https://cshirley14.github.io/badge-gh/preview/latest.svg)](https://cshirley14.github.io/badge-gh/preview/)
 
 An encounter timeline for the GitHub Universe badge, inspired by Nix generations.
+Every encounter becomes a new generation, built by Nix on top of the one before.
+**[See the full generation graph](https://cshirley14.github.io/badge-gh/preview/)**,
+newest first, with a Nix view (`nix-store --query --tree`) for the curious.
 
 ## What it does
 
 - **Record:** Save a person, organization, session, or swag/coffee tag and share an immediate QR keepsake.
-- **Explore:** Browse the timeline, switch generations, and branch from an earlier one.
-- **Collect:** Preview simulated garbage collection, then confirm before removing entries.
-- **Discover:** Explore a Nix-built dependency graph and learn how Nix relates to AI.
+- **Explore:** Browse the timeline, roll back to an earlier generation, and branch from it.
+- **Collect and delete:** Garbage-collect unused generations, or delete the current one, after confirming.
+- **Publish:** Send consented encounters to this repository over Wi-Fi (or USB-C with a laptop).
+  Each publish triggers a real Nix build and updates the graph above.
 - **Share:** Open an optional LinkedIn share dialog from a built generation page.
 
-The badge's profile operations are simulations. The current public graph uses
-synthetic test data; phone-assisted sync and builds of real encounters are not
-connected yet.
+## How publishing works
 
-The graph contains synthetic test data, not badge encounters. Its generations were built by Nix;
-the arrow points from the child output to the previous output it references.
-[Explore the graph and its store paths](https://cshirley14.github.io/badge-gh/preview/).
-Store paths are not durable GC roots and may be collected on the build host.
+The badge signs in with GitHub's device flow, shows every encounter for review,
+and publishes only after you hold Confirm. It replaces
+[`published/lifelog.json`](published/lifelog.json); the
+[Build published Lifelog](.github/workflows/nix-public-build.yml) workflow then
+builds each generation with Nix (each output references its parent's store path)
+and deploys the site. The profile operations on the badge itself (rollback,
+garbage collection) are simulations of Nix's, not store operations.
+
+Encounter tags are public once published. Publish only with each person's consent.
+Removing a tag later does not erase it from Git history or caches.
 
 The [keepsake page](https://cshirley14.github.io/badge-gh/) shows an encounter
-from a badge QR immediately. Badge-to-GitHub sync and real builds of personal
-encounters are not connected yet. Encounter tags must not be published without
-consent.
+from a badge QR immediately. Store paths are not durable GC roots and may be
+collected on the build host. App details: [badge/apps/nixos_lifelog](badge/apps/nixos_lifelog/README.md).

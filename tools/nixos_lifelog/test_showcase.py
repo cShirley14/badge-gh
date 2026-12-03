@@ -1,3 +1,4 @@
+import re
 import json
 import tempfile
 import unittest
@@ -54,6 +55,24 @@ class ShowcaseTests(unittest.TestCase):
         self.assertIn('href="%s"' % showcase.filename(third), graph)
         self.assertIn("Generation 3 · Organization: GH (current)", graph)
 
+    def test_latest_card_and_tree_show_newest_first(self):
+        state = showcase.lifelog.initial_state()
+        for tag in ("AA", "BB", "CC", "DD"):
+            showcase.lifelog.add_generation(state, "MET", tag)
+        paths = {n: "/nix/store/%s-lifelog-gen-%d" % (str(n) * 32, n) for n in range(1, 5)}
+        latest = showcase.render_latest(state, paths)
+        self.assertLess(latest.index("Generation 4"), latest.index("Generation 3"))
+        self.assertLess(latest.index("Generation 3"), latest.index("Generation 2"))
+        self.assertNotIn("Generation 1 ·", latest)
+        self.assertIn("+ 1 older generation", latest)
+        self.assertIn("current · built on Generation 3", latest)
+        tree = showcase.render_tree(state, paths)
+        self.assertIn("nix-store --query --tree", tree)
+        self.assertLess(tree.index("gen-4"), tree.index("└───" + paths[3]))
+        graph = showcase.render_graph(state)
+        y = {int(n): int(v) for v, n in re.findall(r'y="(\d+)"[^>]*>Generation (\d) ·', graph)}
+        self.assertLess(y[4], y[1])  # newest drawn on top
+        self.assertIn("No generations yet", showcase.render_latest(showcase.lifelog.initial_state(), {}))
     def test_empty_graph(self):
         self.assertIn("No generations yet", showcase.render_graph(showcase.lifelog.initial_state()))
 
@@ -100,7 +119,7 @@ class ShowcaseTests(unittest.TestCase):
                 self.assertEqual("synthetic test data" in homepage, synthetic)
                 self.assertEqual("Nix-built graph of published generations" in homepage, not synthetic)
                 self.assertTrue((output / "learn.html").is_file())
-                self.assertTrue((output / "github-logo.png").is_file())
+                self.assertFalse((output / "github-logo.png").exists())  # logo asset removed
                 self.assertTrue((output / "share.js").is_file())
                 self.assertTrue((output / "preview" / "encounters.json").is_file())
                 with self.assertRaises(ValueError):

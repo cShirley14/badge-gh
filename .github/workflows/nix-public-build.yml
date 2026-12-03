@@ -16,6 +16,10 @@ on:
       - main
     paths:
       - published/lifelog.json
+      - .github/workflows/nix-public-build.yml
+      - tools/nixos_lifelog/showcase.py
+      - tools/nixos_lifelog/assemble_site.py
+      - tools/nixos_lifelog/keepsake/**
 
 permissions:
   contents: read

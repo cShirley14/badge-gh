@@ -11,7 +11,7 @@
     main { max-width: 38rem; margin: auto; padding: 2rem 1.4rem; }
     .eyebrow { color: #7ebae4; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; }
     h1 { font-size: clamp(2.4rem, 11vw, 4rem); line-height: 1.05; margin: .6rem 0; }
-    .flake { color: #7ebae4; font-size: 4rem; line-height: 1; }
+    .flake { float: right; width: 88px; height: auto; margin: 0 0 12px 12px; }
     .card { background: #203648; border: 1px solid #5277c3; border-radius: 1.2rem; padding: 1.4rem; margin: 1.5rem 0; }
     .tag { color: #7ebae4; font-size: 1.5rem; font-weight: 700; overflow-wrap: anywhere; }
     .muted { color: #abbecf; }
@@ -31,7 +31,7 @@
     .credit:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 5px; }
     .card-credit { border-top: 1px solid #5277c3; padding-top: 1rem; margin-bottom: 0; color: #abbecf; font-size: .85rem; }
     .graph-preview { display: block; max-width: 100%; height: auto; margin: 1rem 0; }
-    .graph-feature { margin: 0 0 2.5rem; }
+    .graph-feature { margin: 2rem 0; }
     .graph-feature figcaption { color: #abbecf; font-size: .9rem; line-height: 1.5; }
     .site-nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; border-bottom: 1px solid #375069; margin-bottom: 2rem; }
     .site-nav a { color: #abbecf; text-decoration: none; padding: .7rem 0; border-bottom: 2px solid transparent; }
@@ -43,9 +43,9 @@
 <body>
   <main>
     <header class="page-header">
-      <a class="credit" href="https://github.com/" aria-label="GitHub, maker of the Universe badge">
+      <a class="credit" href="https://github.com/badger/home" aria-label="GitHub Universe badge project (badger/home)">
         <span class="credit-copy"><span>Made with</span><strong>GitHub Universe</strong></span>
-        <img class="credit-logo" src="github-logo.png" alt="" width="52" height="52">
+
       </a>
     </header>
     <nav class="site-nav" aria-label="Site">
@@ -53,11 +53,7 @@
       <a href="preview/" data-keep-encounter>Generation graph</a>
       <a href="learn.html" data-keep-encounter>Nix + AI</a>
     </nav>
-    <figure class="graph-feature">
-      <a href="preview/" data-keep-encounter><img class="graph-preview" src="preview/graph.svg" alt="Synthetic graph: generation 2 depends on generation 1"></a>
-      <figcaption>Nix-built graph using synthetic test data, not your encounter. <a href="preview/" data-keep-encounter>Explore the graph</a>.</figcaption>
-    </figure>
-    <div class="flake" aria-hidden="true">❄</div>
+    <img class="flake" src="nixos-logomark.svg" alt="" width="88" height="82">
     <p class="eyebrow">NixOS Lifelog · GitHub Universe</p>
     <h1 id="headline">A moment, kept.</h1>
     <p>A little experience, kept as a Nix-inspired generation.</p>
@@ -80,10 +76,16 @@ Because apparently even a good memory deserves a little version history.
       <a class="button" id="build-link" hidden>View Nix-built generation</a>
       <p class="card-credit">Made with the GitHub Universe badge.</p>
     </section>
-    <p id="missing" hidden>This link does not contain a valid encounter. Scan your badge QR to see your keepsake.</p>
+    <p id="welcome" hidden>This page shows a keepsake when you scan a NixOS Lifelog badge QR. Meanwhile, <a href="preview/">browse the generations</a>.</p>
+    <p id="missing" hidden>This keepsake link looks incomplete. Try scanning the badge QR again.</p>
+    <figure class="graph-feature">
+      <a href="preview/" data-keep-encounter><img class="graph-preview" src="preview/graph.svg" alt="Synthetic graph: generation 2 depends on generation 1"></a>
+      <figcaption>Nix-built graph using synthetic test data, not your encounter. <a href="preview/" data-keep-encounter>Explore the graph</a>.</figcaption>
+    </figure>
     <p>Curious about Nix and AI? <a href="learn.html" data-keep-encounter>Explore the ideas</a>.</p>
     <a class="button" href="https://github.com/cShirley14/badge-gh">Explore the project</a>
     <p class="muted">Anyone with this link can see its encounter details. It is not proof of a Nix build.</p>
+    <p class="muted">NixOS logomark from the <a href="https://nixos.org/branding/">NixOS brand assets</a>, originally designed by Simon Frankau and revised by Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. This project is not affiliated with or endorsed by the NixOS project.</p>
   </main>
   <script>
     (async () => {
@@ -96,6 +98,10 @@ Because apparently even a good memory deserves a little version history.
         SES: ["Session", "A session, kept."],
         SWG: ["Swag / Coffee", "A find, kept."],
       };
+      if (!location.hash || location.hash === "#") {
+        document.getElementById("welcome").hidden = false;
+        return;
+      }
       if (parts.length !== 5 || version !== "1" || !/^[0-9a-f]{16}$/.test(id) ||
           !/^[1-9][0-9]*$/.test(generation) || !Object.hasOwn(limits, category) ||
           !/^[A-Z0-9]+$/.test(tag) || tag.length < 2 || tag.length > limits[category]) {

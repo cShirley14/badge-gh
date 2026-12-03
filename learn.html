@@ -21,7 +21,7 @@
     .site-nav a { color: #abbecf; text-decoration: none; padding: .7rem 0; border-bottom: 2px solid transparent; }
     .site-nav a[aria-current="page"] { color: #e9f1fa; border-color: #7ebae4; }
     .site-nav a:hover { color: white; }
-    .flake { color: #7ebae4; font-size: 4rem; line-height: 1; }
+    .flake { float: right; width: 88px; height: auto; margin: 0 0 12px 12px; }
     h1 { font-size: clamp(2.4rem, 11vw, 4rem); line-height: 1.05; margin: .6rem 0; }
     .intro { font-size: 1.15rem; color: #b9daf2; line-height: 1.5; max-width: 32rem; }
     section { border-top: 1px solid #375069; padding: 1.25rem 0; }
@@ -34,9 +34,9 @@
 <body>
   <main>
     <header class="page-header">
-      <a class="credit" href="https://github.com/" aria-label="GitHub, maker of the Universe badge">
+      <a class="credit" href="https://github.com/badger/home" aria-label="GitHub Universe badge project (badger/home)">
         <span class="credit-copy"><span>Made with</span><strong>GitHub Universe</strong></span>
-        <img class="credit-logo" src="github-logo.png" alt="" width="52" height="52">
+
       </a>
     </header>
     <nav class="site-nav" aria-label="Site">
@@ -44,14 +44,14 @@
       <a href="preview/" data-keep-encounter>Generation graph</a>
       <a href="learn.html" data-keep-encounter aria-current="page">Nix + AI</a>
     </nav>
-    <div class="flake" aria-hidden="true">❄</div>
+    <img class="flake" src="nixos-logomark.svg" alt="" width="88" height="82">
     <h1>A little Nix, explained.</h1>
     <p class="intro">Describe an environment, keep a way back, and make the next experiment easier to understand.</p>
     <section>
       <h2>Describe it once</h2>
       <p>Nix builds software environments from explicit inputs. Its declarative, functional language composes those descriptions.</p>
       <pre><code>{ name = "lifelog"; version = "1.0"; }</code></pre>
-      <p class="note">Two named settings in the Nix language—not a build by themselves.</p>
+      <p class="note">Two named settings in the Nix language. On their own, they are not a build.</p>
       <p><a href="https://nix.dev/tutorials/nix-language">Learn the Nix language →</a></p>
     </section>
     <section>
@@ -66,6 +66,7 @@
       <p><a href="https://docs.pytorch.org/docs/stable/notes/randomness.html">Reproducibility in PyTorch →</a></p>
     </section>
     <p><a href="https://nix.dev/">Start exploring Nix →</a></p>
+    <p class="muted">NixOS logomark from the <a href="https://nixos.org/branding/">NixOS brand assets</a>, originally designed by Simon Frankau and revised by Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. This project is not affiliated with or endorsed by the NixOS project.</p>
   </main>
   <script>
     for (const link of document.querySelectorAll("[data-keep-encounter]")) {

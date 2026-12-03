@@ -23,12 +23,25 @@ main{max-width:38rem;margin:auto;padding:2rem 1.4rem}
 h1{font-size:clamp(2.4rem,11vw,4rem);line-height:1.05;margin:.6rem 0}
 h2{color:#7ebae4}.eyebrow{color:#7ebae4;font-size:.8rem;text-transform:uppercase;letter-spacing:.14em}
 .card{background:#203648;border:1px solid #5277c3;border-radius:1.2rem;padding:1.4rem;margin:1.5rem 0}
-.mark{width:72px;height:auto;aspect-ratio:1;float:right;margin-left:12px}
+.flake{float:right;width:88px;height:auto;margin:0 0 12px 12px}
 .button{display:inline-block;background:#5277c3;color:white;padding:.8rem 1rem;border:0;border-radius:.7rem;text-decoration:none;margin:.5rem .5rem 0 0;font:inherit;cursor:pointer}
 textarea{box-sizing:border-box;display:block;width:100%;margin-top:.6rem;padding:.8rem;border:1px solid #7ebae4;border-radius:.5rem;background:#121e2b;color:#e9f1fa;font:inherit;line-height:1.5;resize:vertical}
 a{color:#9dcdf0}code{overflow-wrap:anywhere;color:#b9daf2}
 .meta{color:#abbecf}.current{color:#3fb950}.branch{color:#f0883e}
 .graph{overflow-x:auto}.graph svg{display:block}
+.views{margin-top:1.5rem}.views input{position:absolute;opacity:0;pointer-events:none}
+.views label{display:inline-block;padding:.55rem 1rem;margin-right:.4rem;border:1px solid #375069;border-radius:999px;color:#abbecf;cursor:pointer}
+.views input:checked+label{background:#5277c3;border-color:#5277c3;color:white}
+.views input:focus-visible+label{outline:2px solid #9dcdf0;outline-offset:3px}
+.view{display:none;margin-top:1.2rem}
+#view-timeline:checked~.view-timeline,#view-nix:checked~.view-nix{display:block}
+.timeline{list-style:none;margin:0;padding:0 0 0 1.4rem;border-left:2px solid #375069}
+.step{position:relative;margin:0 0 .9rem;padding:.8rem 1rem;background:#1d3044;border-radius:.8rem}
+.step::before{content:"";position:absolute;left:-1.95rem;top:1.05rem;width:.8rem;height:.8rem;border-radius:50%;background:#5277c3;border:2px solid #b9daf2}
+.step.now{background:#24405a}.step.now::before{background:#7ebae4}
+.step a{display:block;font-weight:600;text-decoration:none}.step a:hover{text-decoration:underline}
+.step .meta{display:block;margin-top:.25rem;font-size:.9rem}
+.tree{overflow-x:auto;background:#0d1620;border-radius:.6rem;padding:1rem;font:.85rem/1.6 ui-monospace,monospace;color:#b9daf2}
 .page-header{display:flex;justify-content:flex-end;margin-bottom:1.5rem}
 .credit{display:inline-flex;align-items:center;gap:.75rem;color:#e9f1fa;text-decoration:none}
 .credit-copy{display:flex;flex-direction:column;align-items:flex-end;gap:.15rem}
@@ -42,13 +55,7 @@ a{color:#9dcdf0}code{overflow-wrap:anywhere;color:#b9daf2}
 .back-link{display:inline-block;margin-bottom:1rem;text-decoration:none}
 """
 
-MARK = '''<svg class="mark" viewBox="-250 -250 500 500" aria-hidden="true">
-<defs><path id="arm" d="M -97.8 5.4 24.4 217.1 -31.7 217.6 -64.3 160.7
--97.2 217.3 -125.1 217.3 -139.4 192.6 -92.6 112.1 -125.8 54.3 Z"/></defs>
-<g fill="#7ebae4"><use href="#arm" transform="rotate(60)"/>
-<use href="#arm" transform="rotate(-60)"/><use href="#arm" transform="rotate(180)"/></g>
-<g fill="#5277c3"><use href="#arm"/><use href="#arm" transform="rotate(120)"/>
-<use href="#arm" transform="rotate(-120)"/></g></svg>'''
+MARK = '<img class="flake" src="nixos-logomark.svg" alt="" width="88" height="82">'
 
 
 def page(title, body, canonical, description):
@@ -76,10 +83,9 @@ def navigation(number=None):
     back = ('<a class="back-link" href="./" data-keep-encounter>← All generations</a>'
             if number is not None else "")
     return (
-        '<header class="page-header"><a class="credit" href="https://github.com/" '
-        'aria-label="GitHub, maker of the Universe badge"><span class="credit-copy">'
-        '<span>Made with</span><strong>GitHub Universe</strong></span>'
-        '<img src="github-logo.png" alt="" width="52" height="52"></a></header>'
+        '<header class="page-header"><a class="credit" href="https://github.com/badger/home" '
+        'aria-label="GitHub Universe badge project (badger/home)"><span class="credit-copy">'
+        '<span>Made with</span><strong>GitHub Universe</strong></span></a></header>'
         '<nav class="site-nav" aria-label="Site">'
         '<a href="../" data-keep-encounter>Keepsake</a>'
         '<a href="./" data-keep-encounter%s>Generation graph</a>'
@@ -108,7 +114,8 @@ def render_graph(state):
             lane = positions[parent][0]
         if parent is not None:
             child_counts[parent] = child_counts.get(parent, 0) + 1
-        positions[entry["gen"]] = (lane, 28 + row * 50)
+        # Newest generation on top; the graph grows downward into history.
+        positions[entry["gen"]] = (lane, 28 + (len(entries) - 1 - row) * 50)
 
     labels = {
         entry["gen"]: "Generation %d · %s: %s%s" % (
@@ -133,7 +140,7 @@ def render_graph(state):
                 '<path d="M %d %d V %d H %d V %d" fill="none" stroke="#7ebae4" '
                 'stroke-width="2" marker-end="url(#arrow)">'
                 '<title>Generation %d depends on generation %d</title></path>'
-                % (x, y - 8, midpoint, parent_x, parent_y + 9,
+                % (x, y + 8, midpoint, parent_x, parent_y - 9,
                    number, entry["parent"]))
         label = labels[number]
         nodes.append('<a href="%s" data-keep-encounter=""><circle cx="%d" cy="%d" r="7" fill="#5277c3" '
@@ -151,6 +158,76 @@ def render_graph(state):
         % (width, height, width, height, width, height, "".join(edges), "".join(nodes)))
 
 
+def current_chain(state):
+    """Current generation first, then each parent back to the first generation."""
+    by_number = {entry["gen"]: entry for entry in state["generations"]}
+    chain, number = [], state["current"]
+    while number is not None and number in by_number:
+        chain.append(by_number[number])
+        number = by_number[number]["parent"]
+    return chain
+
+
+def short_hash(path):
+    name = path.rsplit("/", 1)[-1]
+    return name.split("-", 1)[0][:8]
+
+
+def render_latest(state, paths, limit=3):
+    """A small, friendly card of the latest generations for the README."""
+    chain = current_chain(state)
+    width = 520
+    if not chain:
+        return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="70" viewBox="0 0 %d 70" '
+                'role="img" aria-label="No generations yet."><rect width="%d" height="70" rx="14" '
+                'fill="#162231"/><text x="24" y="42" fill="#eaf4ff" font-family="sans-serif" '
+                'font-size="16">No generations yet.</text></svg>' % (width, width, width))
+    shown = chain[:limit]
+    older = len(chain) - len(shown)
+    row_h, top = 64, 52
+    height = top + len(shown) * row_h + (34 if older else 14)
+    parts = ['<rect width="%d" height="%d" rx="14" fill="#162231"/>' % (width, height),
+             '<text x="24" y="32" fill="#7ebae4" font-family="sans-serif" font-size="14" '
+             'font-weight="bold" letter-spacing="1">NIXOS LIFELOG · LATEST GENERATIONS</text>']
+    for index, entry in enumerate(shown):
+        y = top + index * row_h
+        if index:
+            parts.append('<path d="M 44 %d V %d" stroke="#5277c3" stroke-width="3"/>' % (y - 22, y + 4))
+        current = entry["gen"] == state["current"]
+        parts.append('<rect x="16" y="%d" width="%d" height="50" rx="10" fill="%s"/>'
+                     % (y, width - 32, "#24405a" if current else "#1d3044"))
+        parts.append('<circle cx="44" cy="%d" r="9" fill="%s" stroke="#b9daf2" stroke-width="2"/>'
+                     % (y + 25, "#7ebae4" if current else "#5277c3"))
+        title = "Generation %d · %s: %s" % (entry["gen"], lifelog.CATEGORY_LABELS[entry["prefix"]], entry["tag"])
+        sub = ("built on Generation %d" % entry["parent"]) if entry["parent"] is not None else "the first generation"
+        if current:
+            sub = "current · " + sub
+        parts.append('<text x="68" y="%d" fill="#eaf4ff" font-family="sans-serif" font-size="16">%s</text>'
+                     % (y + 22, html.escape(title)))
+        parts.append('<text x="68" y="%d" fill="#abbed0" font-family="sans-serif" font-size="13">%s</text>'
+                     % (y + 40, html.escape(sub)))
+        parts.append('<text x="%d" y="%d" fill="#7ebae4" font-family="monospace" font-size="13" '
+                     'text-anchor="end">%s</text>' % (width - 30, y + 30, html.escape(short_hash(paths[entry["gen"]]))))
+    if older:
+        parts.append('<text x="24" y="%d" fill="#abbed0" font-family="sans-serif" font-size="13">'
+                     '+ %d older generation%s · open the full graph</text>'
+                     % (height - 14, older, "" if older == 1 else "s"))
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" '
+            'role="img" aria-label="Latest NixOS Lifelog generations, newest first.">%s</svg>'
+            % (width, height, width, height, "".join(parts)))
+
+
+def render_tree(state, paths):
+    """The current chain as `nix-store --query --tree` output, for Nix folks."""
+    chain = current_chain(state)
+    if not chain:
+        return '<pre class="tree">$ nix-store --query --tree result\n(no generations yet)</pre>'
+    lines = ["$ nix-store --query --tree result", paths[chain[0]["gen"]]]
+    for depth, entry in enumerate(chain[1:]):
+        lines.append("    " * depth + "└───" + paths[entry["gen"]])
+    return '<pre class="tree">' + html.escape("\n".join(lines)) + "</pre>"
+
+
 def render_site(state, paths, base_url, destination, synthetic=False):
     base = base_url.rstrip("/") + "/"
     parsed = urlsplit(base)
@@ -159,12 +236,11 @@ def render_site(state, paths, base_url, destination, synthetic=False):
     if destination.exists() and any(destination.iterdir()):
         raise ValueError("Output directory must be empty to avoid publishing stale pages")
     destination.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ROOT / "tools" / "nixos_lifelog" / "keepsake" / "github-logo.png",
-                    destination / "github-logo.png")
-    shutil.copyfile(ROOT / "tools" / "nixos_lifelog" / "keepsake" / "share.js",
-                    destination / "share.js")
+    for asset in ("share.js", "nixos-logomark.svg"):
+        shutil.copyfile(ROOT / "tools" / "nixos_lifelog" / "keepsake" / asset, destination / asset)
     graph = render_graph(state)
     (destination / "graph.svg").write_text(graph, encoding="utf-8")
+    (destination / "latest.svg").write_text(render_latest(state, paths), encoding="utf-8")
     encounters = [
         {"id": entry["id"], "generation": entry["gen"], "category": entry["prefix"],
          "tag": entry["tag"], "page": filename(entry)}
@@ -214,23 +290,34 @@ def render_site(state, paths, base_url, destination, synthetic=False):
             '<a class="button" href="https://github.com/cShirley14/badge-gh">View the project</a>'
             '</div><p class="meta">Sharing is optional. This path was built by a host; '
             'it may no longer be present in that host’s Nix store.</p>'
-            '<p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau '
-            'and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>'
+            '<p class="meta">NixOS logomark from the <a href="https://nixos.org/branding/">NixOS brand assets</a>, originally designed by Simon Frankau and revised by Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. This project is not affiliated with or endorsed by the NixOS project.</p>'
         ) % (navigation(number), MARK, notice, number, tag, status, parent,
              store_path, html.escape(draft), html.escape(share_url, quote=True))
         (destination / filename(entry)).write_text(page(
             "NixOS Lifelog · Generation %d" % number, body, url,
             "A Nix-inspired badge generation, kept to share."), encoding="utf-8")
-        cards.append('<div class="card"><a href="%s" data-keep-encounter>Generation %d · %s</a>'
-                     '<p class="meta">%s · previous: %s</p><code>%s</code></div>'
-                     % (filename(entry), number, tag, status, parent, store_path))
+        built_on = ("built on Generation %d" % entry["parent"]) if entry["parent"] is not None else "the first generation"
+        cards.append('<li class="step%s"><a href="%s" data-keep-encounter>Generation %d · %s</a>'
+                     '<span class="meta">%s%s · <code>%s</code></span></li>'
+                     % (" now" if number == state["current"] else "", filename(entry), number, tag,
+                        "current · " if number == state["current"] else "", built_on,
+                        html.escape(short_hash(paths[number]))))
     body = (navigation() + MARK + notice + '<p class="eyebrow">NixOS Lifelog</p><h1>Encounters, connected.</h1>'
-            '<p>Explore the generations made with a GitHub Universe badge.</p>'
-            '<p class="meta">Previous-generation references form the dependency graph; '
-            'they are not persistent host GC roots. Arrows point to dependencies.</p>' +
-            '<div class="graph">' + graph + '</div>' + "".join(cards) +
-            '<p class="meta">Snowflake adapted from the <a href="https://github.com/NixOS/nixos-artwork/tree/master/logo">NixOS logo</a> by Simon Frankau '
-            'and Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>')
+            '<p>Every encounter on the badge becomes a new generation, built on the one before. '
+            'Newest first.</p>'
+            '<div class="views">'
+            '<input type="radio" name="view" id="view-timeline" checked>'
+            '<label for="view-timeline">Timeline</label>'
+            '<input type="radio" name="view" id="view-nix">'
+            '<label for="view-nix">Nix view</label>'
+            '<section class="view view-timeline" aria-label="Timeline">'
+            '<ol class="timeline">' + "".join(reversed(cards)) + '</ol></section>'
+            '<section class="view view-nix" aria-label="Nix view">'
+            '<p class="meta">Each generation is a real Nix build whose output references the '
+            'previous one, so the store dependency tree is the timeline. Arrows point to '
+            'dependencies. These paths are not persistent host GC roots.</p>'
+            + render_tree(state, paths) + '<div class="graph">' + graph + '</div></section></div>' +
+            '<p class="meta">NixOS logomark from the <a href="https://nixos.org/branding/">NixOS brand assets</a>, originally designed by Simon Frankau and revised by Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. This project is not affiliated with or endorsed by the NixOS project.</p>')
     (destination / "index.html").write_text(page(
         "NixOS Lifelog", body, base, "A little graph of badge encounters."), encoding="utf-8")
 

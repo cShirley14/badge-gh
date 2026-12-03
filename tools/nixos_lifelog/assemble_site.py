@@ -32,7 +32,7 @@ def assemble(preview, destination, synthetic=False):
     (destination / "index.html").write_text(homepage, encoding="utf-8")
     shutil.copyfile(KEEPSAKE / "learn.html", destination / "learn.html")
     shutil.copyfile(KEEPSAKE / "share.js", destination / "share.js")
-    shutil.copyfile(KEEPSAKE / "github-logo.png", destination / "github-logo.png")
+    shutil.copyfile(KEEPSAKE / "nixos-logomark.svg", destination / "nixos-logomark.svg")
     shutil.copytree(preview, destination / "preview")
 
 
