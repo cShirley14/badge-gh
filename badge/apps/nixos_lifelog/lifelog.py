@@ -9,6 +9,11 @@ CATEGORY_LABELS = {
     "SWG": "Swag / Coffee",
 }
 MAX_GENERATIONS = 100
+# Longest tag a NEW entry may have. People found a third initial hard to enter,
+# so Person (MET) takes exactly two. Saved 3-character MET tags remain valid.
+NEW_TAG_MAX = {"MET": 2, "ORG": 3, "SES": 6, "SWG": 3}
+def new_tag_max(prefix):
+    return NEW_TAG_MAX[prefix]
 KEEPSAKE_URL = "https://cshirley14.github.io/badge-gh/"
 
 
@@ -84,7 +89,7 @@ def validate(state):
 def add_generation(state, prefix, tag, encounter_id=None):
     if len(state["generations"]) >= MAX_GENERATIONS:
         raise ValueError("History full; collect first")
-    if (prefix not in PREFIXES or not 2 <= len(tag) <= (6 if prefix == "SES" else 3)
+    if (prefix not in PREFIXES or not 2 <= len(tag) <= NEW_TAG_MAX[prefix]
             or any(char not in ALPHABET for char in tag)):
         raise ValueError("Invalid tag")
     number = state["next_gen"]
@@ -106,6 +111,41 @@ def switch_generation(state, number):
     state["current"] = number
 
 
+def rollback_problem(state, number):
+    """Return why rolling back to `number` is not possible, or None if it is."""
+    if number == state["current"]:
+        return "ALREADY ON GEN %02d - PICK ANOTHER" % number
+    if not any(item["gen"] == number and item["root"] for item in state["generations"]):
+        return "GEN %02d IS NO LONGER A ROOT" % number
+    return None
+def delete_current_problem(state):
+    """Return why the current generation can't be deleted, or None if it can."""
+    current = state["current"]
+    if current is None:
+        return "NO GENERATIONS YET"
+    if any(item["parent"] == current for item in state["generations"]):
+        return "GEN %02d HAS NEWER ENTRIES" % current
+    return None
+def delete_current(state):
+    """Delete the current generation and switch back to its parent.
+    Like `nix-env --rollback` followed by deleting the old generation. The parent
+    becomes a profile root again. Generation numbers are never reused."""
+    problem = delete_current_problem(state)
+    if problem:
+        raise ValueError(problem)
+    current = state["current"]
+    entry = next(item for item in state["generations"] if item["gen"] == current)
+    state["generations"] = [item for item in state["generations"] if item["gen"] != current]
+    state["current"] = entry["parent"]
+    for item in state["generations"]:
+        if item["gen"] == entry["parent"]:
+            item["root"] = True
+    return current
+def gc_summary(state):
+    """Return (profile roots removed, entries deleted) for a collection now."""
+    roots = sum(1 for item in state["generations"]
+                if item["root"] and item["gen"] != state["current"])
+    return roots, len(gc_preview(state))
 def gc_preview(state):
     by_id = {item["gen"]: item for item in state["generations"]}
     reachable = set()

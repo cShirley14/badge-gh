@@ -16,6 +16,11 @@ from badgeware import State
 import lifelog
 
 badge.mode(HIRES | VSYNC)
+# Flip the screen and logical buttons when the badge is handed over upside down.
+# Another app may have left autorotate off; restore its value on exit
+# (same pattern as badger/home apps/mona_paint).
+previous_autorotate = badge.autorotate()
+badge.autorotate(True)
 screen.antialias = image.X2
 screen.fill_rule = image.EVEN_ODD
 screen.font = font.nope
@@ -31,6 +36,7 @@ GREEN = color.rgb(63, 185, 80)
 ORANGE = color.rgb(240, 136, 62)
 GLOW = color.rgb(22, 38, 55)
 GLOW_INNER = color.rgb(26, 44, 62)
+PAD_OFF = color.rgb(62, 80, 98)  # unlit D-pad arms; dark so lit arms stand out
 URL = "https://github.com/cShirley14/badge-gh"
 IDLE_MS = 15000
 HOLD_MS = 800
@@ -64,7 +70,8 @@ last_input = badge.ticks
 cursor = max(0, len(state["generations"]) - 1)
 page = 0
 menu_index = 0
-menu_items = ("Roll back", "Collect garbage", "Nix flourish")
+menu_items = ("Roll back", "Collect garbage", "Delete current", "Nix flourish",
+              "Wi-Fi publish", "USB-C publish")
 prefix_index = 0
 chars = ["A"]
 slot = 0
@@ -83,6 +90,19 @@ gesture_baseline = 0
 gesture_started = 0
 shake_cooldown = 0
 saved_lights = badge.caselights()
+sync_auth = None
+sync_wifi = None
+sync_prepared = None
+sync_page = 0
+sync_error = ""
+sync_waiting = False
+sync_started = 0
+sync_wifi_failure = 0
+sync_method = "wifi"
+sync_bridge = None
+sync_ntp_tries = 0
+sync_ntp_next = 0
+NTP_ATTEMPTS = 4
 
 # Adapted from the CC-BY NixOS snowflake; see README for attribution.
 arm_points = (
@@ -190,9 +210,67 @@ def panel(x, y, w, h):
     screen.shape(shape.rounded_rectangle(x, y, w, h, 7))
 
 
+def arrow(cx, cy, d, ink):
+    screen.pen = ink
+    screen.shape(shape.custom([vec2(cx - 5 * d, cy - 6), vec2(cx - 5 * d, cy + 6), vec2(cx + 6 * d, cy)]))
+
+
+def dpad(cx, cy, lit_vertical=False, lit_left=None, lit_right=None, size=7):
+    # Small touch-pad D-pad. Lit arms use the colour of the action they trigger.
+    for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
+        ink = PAD_OFF
+        if dy and lit_vertical:
+            ink = CYAN
+        elif dx < 0 and lit_left:
+            ink = lit_left
+        elif dx > 0 and lit_right:
+            ink = lit_right
+        screen.pen = ink
+        screen.shape(shape.rectangle(cx + dx * size - size // 2, cy + dy * size - size // 2, size, size))
+
+
+def circle_line(label, y, ink):
+    # Centred line with a grey touch-pad circle icon in front of it.
+    screen.font = body_font
+    width, _ = screen.measure_text(label, font_size=16)
+    screen.font = font.nope
+    left = (screen.width - width - 18) // 2
+    screen.pen = MUTED
+    screen.shape(shape.circle(left + 6, y + 9, 6))
+    text(label, left + 18, y, ink)
+
+
+def pad_strip(labels):
+    # Flipped: the touch pad sits below the screen, D-pad on the left and the
+    # Select circle on the right (180 degrees from upright; user's photo,
+    # 2026-12-02). Mirror that layout so each hint sits by its control.
+    y = 214
+    dpad(22, y + 8, lit_left=CYAN if labels[0] else None, lit_right=BLUE if labels[1] else None)
+    x = 44
+    for i, d in ((0, -1), (1, 1)):
+        if labels[i]:
+            arrow(x + 6, y + 8, d, (CYAN, BLUE)[i])
+            text(labels[i], x + 16, y, WHITE, size=15, max_width=80)
+            screen.font = body_font
+            x += 16 + screen.measure_text(labels[i], font_size=15)[0] + 14
+            screen.font = font.nope
+    if labels[2]:
+        screen.pen = GREEN
+        screen.shape(shape.circle(screen.width - 18, y + 8, 7))
+        screen.font = body_font
+        width, _ = screen.measure_text(labels[2], font_size=15)
+        screen.font = font.nope
+        text(labels[2], screen.width - 32 - width, y, WHITE, size=15)
+
+
+def updown_hint(verb, y):
+    where = "PAD" if badge.upside_down() else "SIDE"
+    centered("%s UP / DOWN: %s" % (where, verb), y, MUTED)
+
+
 def button_hints(labels):
     if badge.upside_down():
-        centered("TURN UPRIGHT FOR BUTTON GUIDE", 218, MUTED)
+        pad_strip(labels)
         return
     screen.font = body_font
     for i, label in enumerate(labels):
@@ -284,23 +362,29 @@ def draw_timeline():
                 screen.line(23, y - 4, x, y + 10)
             screen.pen = ink
             screen.shape(shape.circle(x, y + 10, 4))
+            if not item["root"]:
+                # Hollow dot: kept as an ancestor, but no longer a rollback root.
+                screen.pen = PANEL if i == cursor else BG
+                screen.shape(shape.circle(x, y + 10, 2))
             label = "GEN %02d   %s:%s" % (item["gen"], item["prefix"], item["tag"])
             if item["gen"] == current:
                 label += "  *"
             text(label, 50, y + 4, ink, max_width=145)
             text(item["hash"], 198, y + 4, MUTED, size=13, max_width=60)
-    centered("SIDE UP / DOWN: BROWSE", 185, MUTED)
+    updown_hint("BROWSE", 185)
     side_hints()
     button_hints(("ACTIONS", "VIEWS", "ADD"))
 
 
 def draw_spinner():
     prefix = lifelog.PREFIXES[prefix_index]
-    maximum = 6 if prefix == "SES" else 3
+    maximum = lifelog.new_tag_max(prefix)
     category = lifelog.CATEGORY_LABELS[prefix].upper()
     draw_header("NEW ENCOUNTER", "%s  /  %s" % (prefix, category))
-    instruction = "INITIALS" if prefix == "MET" else "A CODE"
-    centered("ENTER %s  (2-%d)" % (instruction, maximum), 58, CYAN)
+    if prefix == "MET":
+        centered("ENTER 2 INITIALS", 58, CYAN)
+    else:
+        centered("ENTER A CODE  (2-%d)" % maximum, 58, CYAN)
     width = maximum * 32 - 4
     left = (screen.width - width) // 2
     for i in range(maximum):
@@ -313,13 +397,22 @@ def draw_spinner():
             w, _ = screen.measure_text(chars[i])
             screen.text(chars[i], x + (28 - w) / 2, 87)
             screen.font = font.nope
+    # Name the control under the holder's thumbs: side buttons + NEXT upright,
+    # touch-pad arrows + circle (SELECT) when flipped.
     if badge.upside_down():
+        # Put the D-pad right beside the letters it changes.
+        dpad(left - 30, 100, lit_vertical=True, size=9)
         centered("UP / DOWN: CHANGE LETTER", 130, WHITE)
-        centered("SELECT: NEXT LETTER", 152, CYAN)
+        circle_line("TAP CIRCLE: NEXT LETTER", 152, CYAN)
         if len(chars) >= 2:
-            centered("HOLD SELECT: SAVE", 174, WHITE)
+            circle_line("HOLD CIRCLE: SAVE", 174, WHITE)
     else:
-        centered("USE SIDE BUTTONS TO CHANGE", 130, WHITE)
+        # Same D-pad icon as flipped, on the side-button edge of the letters.
+        # Right of the letters when it fits clear of the UP/DOWN labels; the
+        # 6-box Session code leaves no room there, so use the left side instead.
+        right_x = left + width + 30
+        dpad(right_x if right_x <= screen.width - 60 else left - 30, 100, lit_vertical=True, size=9)
+        centered("SIDE UP / DOWN: CHANGE LETTER", 130, WHITE)
         centered("TAP NEXT: NEXT LETTER", 152, CYAN)
         if len(chars) >= 2:
             centered("HOLD NEXT: SAVE", 174, WHITE)
@@ -329,12 +422,17 @@ def draw_spinner():
 
 def draw_menu():
     draw_header("PROFILE ACTIONS", "Choose an action")
+    target = selected()
     for index, name in enumerate(menu_items):
-        y = 65 + index * 36
+        if name == "Roll back" and target:
+            name = "Roll back to GEN %02d" % target["gen"]
+        elif name == "Delete current" and state["current"] is not None:
+            name = "Delete GEN %02d (current)" % state["current"]
+        y = 54 + index * 21
         if index == menu_index:
-            panel(14, y - 5, 245, 30)
+            panel(14, y - 2, 245, 20)
         text(("> " if index == menu_index else "  ") + name, 23, y, CYAN if index == menu_index else WHITE)
-    centered("SIDE UP / DOWN: CHOOSE", 181, MUTED)
+    updown_hint("CHOOSE", 181)
     side_hints()
     button_hints(("BACK", "", "OPEN"))
 
@@ -346,12 +444,21 @@ def draw_confirm():
         centered("Switch current generation to", 75)
         centered("GEN %02d  %s:%s?" % (entry["gen"], entry["prefix"], entry["tag"]), 103, CYAN)
         centered("Later generations remain available.", 143, MUTED)
+    elif confirm_action == "delete":
+        entry = current_entry()
+        centered("Delete current generation", 70)
+        centered("GEN %02d  %s:%s?" % (entry["gen"], entry["prefix"], entry["tag"]), 98, ORANGE)
+        if entry["parent"] is None:
+            centered("The timeline will be empty.", 133, MUTED)
+        else:
+            centered("GEN %02d becomes current again." % entry["parent"], 133, MUTED)
+        centered("This can't be undone.", 155, MUTED)
     else:
-        count = len(lifelog.gc_preview(state))
-        roots = sum(1 for entry in state["generations"] if entry["root"] and entry["gen"] != state["current"])
+        roots, count = lifelog.gc_summary(state)
         centered("Remove %d old profile roots?" % roots, 70)
-        centered("%d unreachable entries collected" % count, 99, ORANGE)
-        centered("Referenced ancestors remain.", 133, MUTED)
+        centered("%d unreachable entries deleted" % count, 99, ORANGE)
+        centered("Only GEN %02d stays a rollback root." % state["current"], 133, MUTED)
+        centered("Ancestors are kept, without rollback.", 155, MUTED)
     button_hints(("CANCEL", "", "CONFIRM"))
 
 
@@ -405,6 +512,241 @@ def draw_gc_ready():
     button_hints(("CANCEL", "", "PREVIEW"))
 
 
+def stop_sync():
+    global sync_auth, sync_prepared, sync_waiting, sync_bridge
+    if sync_auth is not None:
+        sync_auth.cancel()
+    sync_auth = None
+    sync_prepared = None
+    sync_waiting = False
+    if sync_bridge is not None:
+        sync_bridge.close()
+        sync_bridge = None
+
+
+def sync_failed(message):
+    global sync_error
+    stop_sync()
+    sync_error = message
+    set_mode("sync_error")
+
+
+def start_sync(now):
+    global sync_wifi, sync_started, sync_wifi_failure, sync_method
+    global sync_ntp_tries, sync_ntp_next
+    stop_sync()
+    if sync_wifi is not None:
+        sync_wifi.disconnect()
+    sync_wifi = None
+    sync_started = now
+    sync_wifi_failure = 0
+    sync_ntp_tries = 0
+    sync_ntp_next = 0
+    sync_method = "wifi"
+    set_mode("sync_connect")
+
+
+def start_usb_sync(now):
+    global sync_bridge, sync_started, sync_waiting, sync_method
+    import usb_bridge
+    stop_sync()
+    sync_bridge = usb_bridge.Bridge()
+    sync_method = "usb"
+    sync_started = now
+    sync_waiting = True
+    set_mode("sync_usb_check")
+
+
+def draw_sync():
+    draw_header("PUBLISH TO GITHUB", "PUBLIC REPOSITORY  /  OPTIONAL")
+    if mode == "sync_connect":
+        centered("Connecting to Wi-Fi...", 86, CYAN)
+        centered("Back cancels", 122, MUTED)
+    elif mode == "sync_start":
+        centered("Starting secure GitHub sign-in...", 95, CYAN)
+    elif mode == "sync_auth":
+        centered("On your phone, open:", 58, MUTED)
+        centered("github.com/login/device", 82, WHITE, 19)
+        centered(sync_auth.user_code, 116, CYAN, 26)
+        centered("Sign in and enter this code", 155, MUTED)
+    elif mode == "sync_check":
+        centered("Checking repository access...", 95, CYAN)
+    elif mode == "sync_review":
+        entries = sync_prepared["snapshot"]["generations"]
+        pages = (len(entries) + 2) // 3
+        centered("PUBLIC: %d ENCOUNTERS  /  %d OF %d" %
+                 (len(entries), sync_page + 1, pages), 56, ORANGE, 16)
+        for index, entry in enumerate(entries[sync_page * 3:sync_page * 3 + 3]):
+            text("%02d  %s  %s" % (entry["gen"],
+                 lifelog.CATEGORY_LABELS[entry["prefix"]], entry["tag"]),
+                 24, 81 + index * 26, WHITE, 16, 270)
+        centered("Tags, IDs and timeline become public", 169, MUTED, 14)
+        button_hints(("PREV", "NEXT" if sync_page + 1 < pages else "",
+                      "REVIEW" if sync_page + 1 == pages else ""))
+    elif mode == "sync_confirm":
+        centered("Publish to cshirley14/badge-gh?", 67, WHITE, 17)
+        centered("This replaces the public timeline.", 98, ORANGE, 16)
+        centered("Hold CONFIRM to publish", 138, CYAN, 16)
+        button_hints(("CANCEL", "", "CONFIRM"))
+    elif mode == "sync_upload":
+        centered("Publishing approved snapshot...", 95, CYAN)
+    elif mode == "sync_done":
+        centered("Published to GitHub", 75, GREEN, 20)
+        centered("The Nix build starts on GitHub.", 110, WHITE, 16)
+        centered("The website updates after the build.", 137, MUTED, 14)
+        button_hints(("DONE", "", ""))
+    elif mode == "sync_usb_check":
+        centered("Connecting through your laptop...", 75, CYAN, 16)
+        centered("Keep the USB bridge running", 111, MUTED, 15)
+    elif mode == "sync_error":
+        centered("Could not publish", 70, ORANGE, 20)
+        centered(sync_error, 108, WHITE, 15)
+        centered("No confirmation of publication.", 142, MUTED, 14)
+        button_hints(("BACK", "", "RETRY"))
+
+
+def update_sync(now):
+    global sync_auth, sync_wifi, sync_prepared, sync_page, sync_waiting, select_started
+    global sync_wifi_failure, sync_started, sync_ntp_tries, sync_ntp_next
+    try:
+        if mode == "sync_connect":
+            if now - sync_started > 45000:
+                if sync_wifi_failure == -2:
+                    sync_failed("Wi-Fi network not found.")
+                elif sync_wifi_failure == -3:
+                    sync_failed("Check Wi-Fi password.")
+                else:
+                    sync_failed("Wi-Fi connection timed out.")
+                return
+            if sync_wifi is None:
+                import wifi
+                sync_wifi = wifi
+                sync_wifi.connect(timeout=15, retries=2)
+            if sync_wifi.connect():
+                import time
+                if time.gmtime()[0] < 2026:
+                    # The RTC starts at 2021 after boot; TLS needs real time.
+                    # The default 1 s NTP timeout can miss right after joining,
+                    # so allow 3 s and retry on later frames (as apps/system does).
+                    if now < sync_ntp_next:
+                        return
+                    import ntptime
+                    ntptime.timeout = 3
+                    try:
+                        ntptime.settime()
+                    except OSError:
+                        sync_ntp_tries += 1
+                        if sync_ntp_tries >= NTP_ATTEMPTS:
+                            sync_failed("Could not set clock (NTP).")
+                        else:
+                            sync_ntp_next = now + 1000
+                        return
+                import github_sync
+                import github_transport
+                sync_auth = github_sync.DeviceAuthorization(github_transport.post)
+                set_mode("sync_start")
+                sync_waiting = True
+            else:
+                status = sync_wifi.status()[0]
+                if status < 0:
+                    sync_wifi_failure = status
+        elif mode == "sync_start":
+            if sync_waiting:
+                sync_waiting = False
+            else:
+                sync_auth.start(now)
+                set_mode("sync_auth")
+        elif mode == "sync_auth":
+            result = sync_auth.poll(now)
+            if result == "authorized":
+                set_mode("sync_check")
+                sync_waiting = True
+            elif result in ("expired", "denied"):
+                sync_failed("Sign-in %s. Try again." % result)
+        elif mode == "sync_check":
+            if sync_waiting:
+                sync_waiting = False
+            else:
+                import github_publish
+                import github_transport
+                github_transport.check_repository_access(sync_auth.token)
+                status, metadata = github_transport.repository_request("GET", sync_auth.token)
+                sync_prepared = github_publish.prepare(state, status, metadata)
+                sync_page = 0
+                set_mode("sync_review")
+        elif mode == "sync_usb_check":
+            if now - sync_started > 45000:
+                sync_failed("Laptop bridge not responding.")
+            elif sync_waiting:
+                sync_bridge.send("check")
+                sync_waiting = False
+            else:
+                reply = sync_bridge.receive()
+                if reply is not None:
+                    import github_publish
+                    sync_prepared = github_publish.prepare(state, reply.get("status"), reply.get("metadata"))
+                    sync_page = 0
+                    set_mode("sync_review")
+        elif mode == "sync_review":
+            pages = (len(sync_prepared["snapshot"]["generations"]) + 2) // 3
+            if badge.pressed(BUTTON_LEFT):
+                sync_page = max(0, sync_page - 1)
+            elif badge.pressed(BUTTON_RIGHT):
+                sync_page = min(pages - 1, sync_page + 1)
+            elif badge.pressed(BUTTON_SELECT) and sync_page == pages - 1:
+                set_mode("sync_confirm")
+        elif mode == "sync_confirm":
+            if badge.pressed(BUTTON_LEFT):
+                set_mode("sync_review")
+            elif badge.pressed(BUTTON_SELECT):
+                select_started = now
+            elif select_started is not None and badge.held(BUTTON_SELECT) and now - select_started >= 1200:
+                set_mode("sync_upload")
+                sync_waiting = True
+            elif badge.released(BUTTON_SELECT):
+                select_started = None
+        elif mode == "sync_upload":
+            if sync_waiting:
+                if sync_method == "usb":
+                    sync_bridge.send("publish", state=sync_prepared["snapshot"],
+                                     sha=sync_prepared["sha"], confirmed=True)
+                    sync_started = now
+                sync_waiting = False
+            elif sync_method == "usb":
+                reply = sync_bridge.receive()
+                if reply is not None:
+                    stop_sync()
+                    set_mode("sync_done")
+                elif now - sync_started > 60000:
+                    sync_failed("Check GitHub before retrying.")
+            else:
+                import github_publish
+                import github_transport
+                github_publish.publish(sync_prepared, sync_auth.token, github_transport.repository_request)
+                stop_sync()
+                set_mode("sync_done")
+        elif mode in ("sync_done", "sync_error"):
+            if badge.pressed(BUTTON_LEFT):
+                set_mode("timeline")
+            elif mode == "sync_error" and badge.pressed(BUTTON_SELECT):
+                if sync_method == "usb":
+                    start_usb_sync(now)
+                else:
+                    start_sync(now)
+    except (OSError, ValueError, ImportError) as exc:
+        message = str(exc)
+        if message.startswith("GitHub request failed (HTTP "):
+            sync_failed(message)
+        elif message == "Badge clock is not set":
+            sync_failed("Badge clock is not set.")
+        elif message == "No encounters to publish":
+            sync_failed(message)
+        elif message == "GitHub App lacks public repository access":
+            sync_failed("Check GitHub App access.")
+        else:
+            sync_failed("Connection or sign-in failed.")
+
+
 def lights():
     global battery_checked_at, light_limit
     if badge.ticks - battery_checked_at >= 30000:
@@ -441,8 +783,9 @@ def update():
     pressed = badge.pressed()
     if pressed:
         last_input = now
-    if badge.pressed(BUTTON_BACK):
+    if badge.pressed(BUTTON_BACK) and mode != "sync_upload":
         if mode != "attract":
+            stop_sync()
             set_mode("attract")
     elif mode == "attract":
         if badge.pressed(BUTTON_SELECT):
@@ -495,7 +838,7 @@ def update():
                     flash("ENTER AT LEAST 2 CHARACTERS", "error")
             elif badge.released(BUTTON_SELECT) and select_started is not None:
                 select_started = None
-                if slot + 1 < (6 if lifelog.PREFIXES[prefix_index] == "SES" else 3):
+                if slot + 1 < lifelog.new_tag_max(lifelog.PREFIXES[prefix_index]):
                     chars.append("A")
                     slot += 1
                 else:
@@ -508,7 +851,19 @@ def update():
         elif badge.pressed(BUTTON_LEFT):
             set_mode("timeline")
         elif badge.pressed(BUTTON_SELECT):
-            if menu_index == 2:
+            action = menu_items[menu_index]
+            if action == "USB-C publish":
+                start_usb_sync(now)
+            elif action == "Wi-Fi publish":
+                if state_error:
+                    flash("STATE ERROR - NOT PUBLISHED", "error")
+                    set_mode("timeline")
+                elif not state["generations"]:
+                    flash("NO GENERATIONS YET")
+                    set_mode("timeline")
+                else:
+                    start_sync(now)
+            elif action == "Nix flourish":
                 gesture_step = 0
                 gesture_baseline = badge.imu()[0]
                 gesture_started = now
@@ -516,13 +871,23 @@ def update():
             elif not state["generations"]:
                 flash("NO GENERATIONS YET")
                 set_mode("timeline")
-            elif menu_index == 0 and not selected()["root"]:
-                flash("GENERATION IS NOT A PROFILE ROOT")
+            elif action == "Delete current":
+                if lifelog.delete_current_problem(state):
+                    flash(lifelog.delete_current_problem(state), "error")
+                    set_mode("timeline")
+                else:
+                    confirm_action = "delete"
+                    set_mode("confirm")
+            elif action == "Roll back" and lifelog.rollback_problem(state, selected()["gen"]):
+                flash(lifelog.rollback_problem(state, selected()["gen"]), "error")
                 set_mode("timeline")
-            elif menu_index == 1:
+            elif action == "Collect garbage" and lifelog.gc_summary(state) == (0, 0):
+                flash("NOTHING TO COLLECT")
+                set_mode("timeline")
+            elif action == "Collect garbage":
                 shake_cooldown = now + 800
                 set_mode("gc_ready")
-            else:
+            elif action == "Roll back":
                 confirm_action = "rollback"
                 set_mode("confirm")
     elif mode == "gc_ready":
@@ -542,11 +907,19 @@ def update():
             if confirm_action == "rollback":
                 lifelog.switch_generation(candidate, selected()["gen"])
                 message = "GENERATION SWITCHED"
+            elif confirm_action == "delete":
+                deleted = lifelog.delete_current(candidate)
+                message = "DELETED GEN %02d" % deleted
             else:
+                roots, _ = lifelog.gc_summary(candidate)
                 removed = lifelog.collect(candidate)
-                message = "COLLECTED %d ENTRIES" % len(removed)
+                message = "REMOVED %d ROOTS, %d ENTRIES" % (roots, len(removed))
             if persist(candidate):
-                cursor = max(0, min(cursor, len(state["generations"]) - 1))
+                gens = [e["gen"] for e in state["generations"]]
+                if confirm_action == "delete" and state["current"] in gens:
+                    cursor = gens.index(state["current"])
+                else:
+                    cursor = max(0, min(cursor, len(gens) - 1))
                 flash(message, confirm_action)
             set_mode("timeline")
     elif mode == "code":
@@ -576,6 +949,8 @@ def update():
                 if gesture_step == 3:
                     flash("NIX FLOURISH!")
                     set_mode("timeline")
+    elif mode.startswith("sync_"):
+        update_sync(now)
 
     screen.pen = BG
     screen.clear()
@@ -597,6 +972,8 @@ def update():
         draw_gesture()
     elif mode == "gc_ready":
         draw_gc_ready()
+    elif mode.startswith("sync_"):
+        draw_sync()
     if state_error and now >= flash_until:
         text("STATE ERROR - DATA NOT SAVED", 14, 224, ORANGE)
     if now < flash_until and mode == "timeline":
@@ -622,6 +999,7 @@ def update():
 
 def on_exit():
     badge.caselights(*saved_lights)
+    badge.autorotate(previous_autorotate)
 
 
 run(update)

@@ -7,7 +7,7 @@ class LifelogTests(unittest.TestCase):
     def test_rollback_branch_and_collect(self):
         state = lifelog.initial_state()
         first = lifelog.add_generation(state, "ORG", "GH")
-        second = lifelog.add_generation(state, "MET", "SAM")
+        second = lifelog.add_generation(state, "MET", "SM")
         lifelog.switch_generation(state, first["gen"])
         third = lifelog.add_generation(state, "SES", "AIM304")
 
@@ -22,6 +22,64 @@ class LifelogTests(unittest.TestCase):
             lifelog.switch_generation(state, first["gen"])
         self.assertEqual(lifelog.add_generation(state, "SWG", "OK")["gen"], 4)
 
+    def test_linear_gc_unroots_ancestors_and_explains_rollback(self):
+        state = lifelog.initial_state()
+        for tag in ("AA", "BB", "CC"):
+            lifelog.add_generation(state, "MET", tag)
+        self.assertEqual(lifelog.gc_summary(state), (2, 0))
+        self.assertIsNone(lifelog.rollback_problem(state, 1))
+        self.assertEqual(lifelog.collect(state), [])
+        self.assertEqual(lifelog.gc_summary(state), (0, 0))
+        self.assertEqual(lifelog.rollback_problem(state, 1), "GEN 01 IS NO LONGER A ROOT")
+        lifelog.validate(state)
+    def test_rollback_to_current_is_refused(self):
+        state = lifelog.initial_state()
+        lifelog.add_generation(state, "MET", "AA")
+        lifelog.add_generation(state, "MET", "BB")
+        self.assertEqual(lifelog.rollback_problem(state, 2), "ALREADY ON GEN 02 - PICK ANOTHER")
+        lifelog.switch_generation(state, 1)
+        self.assertEqual(lifelog.gc_summary(state), (1, 1))
+    def test_person_tags_take_two_initials_and_legacy_three_still_load(self):
+        state = lifelog.initial_state()
+        self.assertEqual(lifelog.new_tag_max("MET"), 2)
+        lifelog.add_generation(state, "MET", "AB")
+        with self.assertRaises(ValueError):
+            lifelog.add_generation(state, "MET", "ABC")
+        lifelog.add_generation(state, "ORG", "GHB")
+        lifelog.add_generation(state, "SES", "AIM304")
+        legacy = {"gen": 9, "parent": state["current"], "prefix": "MET", "tag": "SAM",
+                  "hash": lifelog.fnv1a("9:MET:SAM"), "root": True}
+        state["generations"].append(legacy)
+        state["current"], state["next_gen"] = 9, 10
+        lifelog.validate(state)
+    def test_delete_current_after_gc_keeps_ancestors(self):
+        # The user's case: 3 linear gens, already collected, delete gen 3, keep 1 and 2.
+        state = lifelog.initial_state()
+        for tag in ("AA", "BB", "CC"):
+            lifelog.add_generation(state, "MET", tag)
+        lifelog.collect(state)
+        self.assertEqual(lifelog.gc_summary(state), (0, 0))
+        self.assertIsNone(lifelog.delete_current_problem(state))
+        self.assertEqual(lifelog.delete_current(state), 3)
+        self.assertEqual([e["gen"] for e in state["generations"]], [1, 2])
+        self.assertEqual(state["current"], 2)
+        self.assertTrue(state["generations"][1]["root"])
+        lifelog.validate(state)
+        self.assertEqual(lifelog.add_generation(state, "MET", "DD")["gen"], 4)
+    def test_delete_current_refuses_with_children_and_empties_last(self):
+        state = lifelog.initial_state()
+        lifelog.add_generation(state, "MET", "AA")
+        lifelog.add_generation(state, "MET", "BB")
+        lifelog.switch_generation(state, 1)
+        self.assertEqual(lifelog.delete_current_problem(state), "GEN 01 HAS NEWER ENTRIES")
+        with self.assertRaises(ValueError):
+            lifelog.delete_current(state)
+        single = lifelog.initial_state()
+        lifelog.add_generation(single, "MET", "AA")
+        lifelog.delete_current(single)
+        self.assertEqual((single["generations"], single["current"]), ([], None))
+        lifelog.validate(single)
+        self.assertEqual(lifelog.delete_current_problem(single), "NO GENERATIONS YET")
     def test_tags_and_corrupt_state(self):
         state = lifelog.initial_state()
         for prefix, tag in [("MET", "A"), ("ORG", "TOOLONG"), ("SES", "HELLO!!")]:
