@@ -96,6 +96,8 @@ flash_message = ""
 flash_kind = "notice"
 light_limit = 0.45
 battery_checked_at = -30000
+battery_pct = None
+battery_charging = False
 qr = None
 qr_url = None
 gesture_step = 0
@@ -334,6 +336,7 @@ def draw_attract():
     screen.pen = CYAN
     width, _ = screen.measure_text("NIXOS LIFELOG", 2)
     screen.text("NIXOS LIFELOG", (screen.width - width) / 2, 15, 2)
+    battery_icon(286, 8, label=True)
     if attention():
         burst = (badge.ticks % ATTENTION_EVERY_MS) / ATTENTION_MS
         snowflake(160, 101, 50 + 6 * math.sin(burst * math.pi), t * 0.9, hue=burst * 512)
@@ -811,12 +814,48 @@ def update_sync(now):
             sync_failed("Connection or sign-in failed.")
 
 
+def read_battery():
+    """Refresh the cached battery reading at most every 30 s (also drives light caps)."""
+    global battery_checked_at, light_limit, battery_pct, battery_charging
+    if badge.ticks - battery_checked_at < 30000:
+        return
+    battery_checked_at = badge.ticks
+    try:
+        battery_pct = max(0, min(100, int(badge.battery_level())))
+        battery_charging = bool(badge.is_charging())
+    except (AttributeError, TypeError, ValueError, OSError):
+        battery_pct = None
+        return
+    light_limit = 0.18 if battery_pct <= 20 and not battery_charging else 0.45
+
+
+def battery_icon(x, y, label=False):
+    """Small battery gauge at (x, y); orange at 20% or less; bolt while charging."""
+    if battery_pct is None:
+        return
+    low = battery_pct <= 20 and not battery_charging
+    ink = ORANGE if low else (GREEN if battery_charging else MUTED)
+    screen.pen = ink
+    screen.shape(shape.rounded_rectangle(x, y, 22, 11, 2))
+    screen.shape(shape.rectangle(x + 22, y + 3, 2, 5))
+    screen.pen = BG
+    screen.shape(shape.rectangle(x + 1.5, y + 1.5, 19, 8))
+    screen.pen = ink
+    screen.shape(shape.rectangle(x + 3, y + 3, max(1, round(16 * battery_pct / 100)), 5))
+    if battery_charging:
+        screen.pen = WHITE
+        screen.shape(shape.custom([vec2(x + 12, y + 1), vec2(x + 8, y + 6), vec2(x + 11, y + 6),
+                                   vec2(x + 10, y + 10), vec2(x + 14, y + 5), vec2(x + 11, y + 5)]))
+    if label:
+        caption = "%d%%" % battery_pct
+        screen.font = body_font
+        width, _ = screen.measure_text(caption, font_size=12)
+        screen.font = font.nope
+        text(caption, x + 12 - width / 2, y + 13, ink, size=12)
+
+
 def lights():
-    global battery_checked_at, light_limit
-    if badge.ticks - battery_checked_at >= 30000:
-        battery_checked_at = badge.ticks
-        level = badge.battery_level()
-        light_limit = 0.18 if level <= 20 and not badge.is_charging() else 0.45
+    read_battery()
     if idle():
         # Battery saver: lights off; the screen wakes to full only for the burst.
         if FULL_BACKLIGHT is not None:

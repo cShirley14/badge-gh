@@ -48,6 +48,11 @@ Every 20 seconds the idle start screen bursts into colour for 4 seconds and
 the rear lights sparkle. The rear LEDs are white only, so the colour is on the
 screen.
 
+### Battery
+
+The start screen shows the battery level in the top-right corner. It turns
+orange at 20% or less and shows a lightning bolt while charging.
+
 ### Battery saver
 
 After 2 minutes without a button press, the rear lights turn off and the
