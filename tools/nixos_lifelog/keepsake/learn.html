@@ -56,12 +56,13 @@
     </section>
     <section>
       <h2>Keep a way back</h2>
-      <p>Nix profiles have generations. Rollback switches to an earlier one; garbage collection removes store paths no longer reachable from roots. This badge simulates those ideas.</p>
-      <p><a href="https://nix.dev/manual/nix/stable/package-management/profiles">Nix profiles</a> · <a href="https://nix.dev/manual/nix/stable/package-management/garbage-collection">Garbage collection</a></p>
+      <p>Each NixOS rebuild becomes a new system generation. If a change goes wrong, you can roll back to an earlier one; garbage collection later removes builds nothing uses any more. This badge borrows those ideas for encounters.</p>
+      <p><a href="https://nixos.org/manual/nixos/stable/#sec-rollback">Rolling back on NixOS</a> · <a href="https://nix.dev/manual/nix/stable/package-management/garbage-collection">Garbage collection</a></p>
     </section>
     <section>
       <h2>Why it matters for AI</h2>
-      <p>Pinned tools and dependencies make environments easier to rebuild, audit, and compare. They can support supply-chain security, but do not make untrusted inputs safe by themselves.</p>
+      <p>A flake pins every input in a <code>flake.lock</code> file, so the same tools and dependencies can be rebuilt later or on another machine. That makes environments easier to rebuild, audit, and compare. It can support supply-chain security, but does not make untrusted inputs safe by itself. This project's website is built from a flake.</p>
+      <p><a href="https://nix.dev/concepts/flakes.html">What are flakes? →</a></p>
       <p>Rebuilding an environment does not guarantee identical model outputs: randomness, hardware, and nondeterministic operations also matter.</p>
     </section>
     <p><a href="https://nix.dev/">Start exploring Nix →</a></p>
