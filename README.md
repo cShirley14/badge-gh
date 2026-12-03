@@ -19,11 +19,12 @@ newest first, with a Nix view (`nix-store --query --tree`) for the curious.
 ## How publishing works
 
 The badge signs in with GitHub's device flow, shows every encounter for review,
-and publishes only after you hold Confirm. It replaces
-[`published/lifelog.json`](published/lifelog.json); the
-[Build published Lifelog](.github/workflows/nix-public-build.yml) workflow then
-builds each generation with Nix (each output references its parent's store path)
-and deploys the site. The profile operations on the badge itself (rollback,
+and publishes only after you hold Confirm. Each publish adds a new file under
+`published/batches/`, so history only grows: the badge keeps its latest 30
+encounters, and GitHub keeps them all. The
+[Build published Lifelog](.github/workflows/nix-public-build.yml) workflow
+merges every batch, builds each generation with Nix (each output references its
+parent's store path), and deploys the site. The profile operations on the badge itself (rollback,
 garbage collection) are simulations of Nix's, not store operations.
 
 Encounter tags are public once published. Publish only with each person's consent.

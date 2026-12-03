@@ -25,7 +25,8 @@ h2{color:#7ebae4}.eyebrow{color:#7ebae4;font-size:.8rem;text-transform:uppercase
 .card{background:#203648;border:1px solid #5277c3;border-radius:1.2rem;padding:1.4rem;margin:1.5rem 0}
 .flake{float:right;width:120px;height:auto;margin:0 0 12px 12px}
 .button{display:inline-block;background:#5277c3;color:white;padding:.8rem 1rem;border:0;border-radius:.7rem;text-decoration:none;margin:.5rem .5rem 0 0;font:inherit;cursor:pointer}
-textarea{box-sizing:border-box;display:block;width:100%;margin-top:.6rem;padding:.8rem;border:1px solid #7ebae4;border-radius:.5rem;background:#121e2b;color:#e9f1fa;font:inherit;line-height:1.5;resize:vertical}
+.connect{display:block;text-align:center;margin:1.5rem 0;padding:1rem 1.2rem;font-size:1.15rem;font-weight:700;background:#0a66c2}.connect:hover{background:#004182}
+.button.secondary{background:transparent;border:1px solid #7ebae4;color:#e9f1fa}
 a{color:#9dcdf0}code{overflow-wrap:anywhere;color:#b9daf2}
 .meta{color:#abbecf}.current{color:#3fb950}.branch{color:#f0883e}
 .graph{overflow-x:auto}.graph svg{display:block}
@@ -69,7 +70,7 @@ def page(title, body, canonical, description):
 <script>for(const link of document.querySelectorAll("[data-keep-encounter]")) {{
 if(location.hash) {{ const url = new URL(link.getAttribute("href"), location.href);
 url.hash = location.hash; link.setAttribute("href", url.href); }}
-}}</script><script src="share.js" defer></script></body></html>""".format(
+}}</script></body></html>""".format(
         title=esc(title, quote=True), description=esc(description, quote=True),
         url=esc(canonical, quote=True), style=STYLE, body=body)
 
@@ -236,8 +237,8 @@ def render_site(state, paths, base_url, destination, synthetic=False):
     if destination.exists() and any(destination.iterdir()):
         raise ValueError("Output directory must be empty to avoid publishing stale pages")
     destination.mkdir(parents=True, exist_ok=True)
-    for asset in ("share.js", "nixos-logomark.svg"):
-        shutil.copyfile(ROOT / "tools" / "nixos_lifelog" / "keepsake" / asset, destination / asset)
+    shutil.copyfile(ROOT / "tools" / "nixos_lifelog" / "keepsake" / "nixos-logomark.svg",
+                    destination / "nixos-logomark.svg")
     graph = render_graph(state)
     (destination / "graph.svg").write_text(graph, encoding="utf-8")
     (destination / "latest.svg").write_text(render_latest(state, paths), encoding="utf-8")
@@ -258,41 +259,33 @@ def render_site(state, paths, base_url, destination, synthetic=False):
         tag = html.escape(lifelog.CATEGORY_LABELS[entry["prefix"]] + ": " + entry["tag"])
         store_path = html.escape(paths[number])
         url = base + filename(entry)
-        share_url = "https://www.linkedin.com/sharing/share-offsite/?url=" + quote(url, safe="")
-        draft = (
-            "Met someone who was just as excited to turn a hello into an “immutable” keepsake. ❄️\n\n"
-            "We gave our meeting a Nix-inspired generation, because apparently even introductions deserve a little version history.\n\n"
-            "#GitHubUniverse #NixOS"
+        # LinkedIn's (undocumented) feed composer link pre-fills the post text;
+        # the page URL is in the text, so sharing works even if it's dropped.
+        message = (
+            "Met someone at GitHub Universe and turned the hello into an “immutable” keepsake. ❄️"
             if entry["prefix"] == "MET" else
-            "A little moment from GitHub Universe, now a Nix-inspired generation. ❄️\n\n"
-            "Because apparently even a good memory deserves a little version history.\n\n"
-            "#GitHubUniverse #NixOS"
-        )
+            "A little moment from GitHub Universe, kept as a Nix-inspired generation. ❄️"
+        ) + "\n\n" + url + "\n\n#GitHubUniverse #NixOS"
+        share_url = "https://www.linkedin.com/feed/?shareActive=true&text=" + quote(message, safe="")
         parent = ("none" if entry["parent"] is None else
                   '<a href="%s" data-keep-encounter>Generation %d</a>' %
                   (filename(by_number[entry["parent"]]), entry["parent"]))
         status = "current" if number == state["current"] else ("profile root" if entry["root"] else "referenced ancestor")
         body = (
             '%s%s%s<p class="eyebrow">A little encounter, preserved</p>'
-            '<h1>A moment, kept. ✨</h1><div class="card">'
-            '<h2>Generation %d · %s</h2>'
-            '<p>This Nix-inspired generation was made on a GitHub Universe badge. '
-            'This page is its digital keepsake.</p>'
-            '<p>Stay connected: <a href="https://www.linkedin.com/in/chantal-shirley-dartmouth14">'
-            'Chantal on LinkedIn</a>.</p>'
-            '<p class="meta">Profile state: %s · Previous generation: %s</p>'
+            '<h1>A moment, kept. ✨</h1>'
+            '<a class="button connect" href="https://www.linkedin.com/in/chantal-shirley-dartmouth14">'
+            'Connect with Chantal on LinkedIn</a>'
+            '<div class="card"><h2>Generation %d · %s</h2>'
+            '<p class="meta">%s · previous: %s</p>'
             '<p>Built by Nix as <code>%s</code></p>'
-            '<label for="share-draft">A little LinkedIn draft, if you\'d like to share:</label>'
-            '<textarea id="share-draft" rows="7">%s</textarea>'
-            '<button class="button" id="copy-draft" type="button">Copy draft</button>'
-            '<a class="button" href="%s">Open LinkedIn</a>'
-            '<p class="meta" id="copy-status" aria-live="polite">Copy the draft, then paste it into LinkedIn.</p>'
-            '<a class="button" href="https://github.com/cShirley14/badge-gh">View the project</a>'
-            '</div><p class="meta">Sharing is optional. This path was built by a host; '
-            'it may no longer be present in that host’s Nix store.</p>'
+            '<a class="button" href="%s">Share on LinkedIn</a>'
+            '<a class="button secondary" href="./" data-keep-encounter>See all generations</a>'
+            '</div><p class="meta">This path was built by a host; it may no longer be present '
+            'in that host’s Nix store. <a href="https://github.com/cShirley14/badge-gh">See the project</a>.</p>'
             '<p class="meta">NixOS logomark from the <a href="https://nixos.org/branding/">NixOS brand assets</a>, originally designed by Simon Frankau and revised by Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. This project is not affiliated with or endorsed by the NixOS project.</p>'
         ) % (navigation(number), MARK, notice, number, tag, status, parent,
-             store_path, html.escape(draft), html.escape(share_url, quote=True))
+             store_path, html.escape(share_url, quote=True))
         (destination / filename(entry)).write_text(page(
             "NixOS Lifelog · Generation %d" % number, body, url,
             "A Nix-inspired badge generation, kept to share."), encoding="utf-8")

@@ -44,7 +44,7 @@ The badge encodes a generation number, tag, and encounter
 ID in the QR link's fragment; the page displays those values in the browser.
 Anyone holding the link can read them. Scanning does not publish a tag to
 GitHub, and the page does not claim that a real Nix build or sync has occurred.
-Deploy both pages and `keepsake/share.js` to the root of
+Deploy both pages and `keepsake/nixos-logomark.svg` to the root of
 `cshirley14/badge-gh` with GitHub Pages enabled before using the badge's
 keepsake links. Generation IDs are identifiers, not secrets
 or proof of authenticity.

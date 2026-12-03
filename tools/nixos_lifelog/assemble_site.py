@@ -12,26 +12,21 @@ KEEPSAKE = ROOT / "tools" / "nixos_lifelog" / "keepsake"
 def assemble(preview, destination, synthetic=False):
     preview = Path(preview)
     destination = Path(destination)
-    if not all((preview / name).is_file() for name in ("index.html", "graph.svg", "encounters.json")):
+    if not all((preview / name).is_file() for name in ("index.html", "graph.svg", "latest.svg", "encounters.json")):
         raise ValueError("A complete built showcase is required")
     if destination.exists() and any(destination.iterdir()):
         raise ValueError("Site directory must be empty")
 
     homepage = (KEEPSAKE / "index.html").read_text(encoding="utf-8")
-    if not synthetic:
-        for old, new in [
-            ("Synthetic graph: generation 2 depends on generation 1",
-             "Nix-built graph of published generations"),
-            ("Nix-built graph using synthetic test data, not your encounter.",
-             "Nix-built graph of published generations."),
-        ]:
-            if homepage.count(old) != 1:
-                raise ValueError("Keepsake template has changed; update the site assembly")
-            homepage = homepage.replace(old, new)
+    caption = "Latest generations, built by Nix."
+    if homepage.count(caption) != 1:
+        raise ValueError("Keepsake template has changed; update the site assembly")
+    if synthetic:
+        homepage = homepage.replace(
+            caption, "Latest generations, built by Nix from synthetic test data, not your encounter.")
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "index.html").write_text(homepage, encoding="utf-8")
     shutil.copyfile(KEEPSAKE / "learn.html", destination / "learn.html")
-    shutil.copyfile(KEEPSAKE / "share.js", destination / "share.js")
     shutil.copyfile(KEEPSAKE / "nixos-logomark.svg", destination / "nixos-logomark.svg")
     shutil.copytree(preview, destination / "preview")
 

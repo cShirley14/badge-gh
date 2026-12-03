@@ -19,8 +19,12 @@
     a { color: #9dcdf0; }
     .button { display: inline-block; margin-top: .5rem; padding: .8rem 1rem; border: 0; border-radius: .7rem; background: #5277c3; color: white; text-decoration: none; font: inherit; cursor: pointer; }
     .button[hidden] { display: none; }
-    textarea { box-sizing: border-box; display: block; width: 100%; margin-top: .6rem; padding: .8rem; border: 1px solid #7ebae4; border-radius: .5rem; background: #121e2b; color: #e9f1fa; font: inherit; line-height: 1.5; resize: vertical; }
-    textarea:focus-visible, .button:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 3px; }
+    .button:focus-visible { outline: 2px solid #9dcdf0; outline-offset: 3px; }
+    .connect { display: block; text-align: center; margin: 1.5rem 0; padding: 1rem 1.2rem; font-size: 1.15rem; font-weight: 700; background: #0a66c2; }
+    .connect:hover { background: #004182; }
+    .button.secondary { background: transparent; border: 1px solid #7ebae4; color: #e9f1fa; }
+    .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+    .actions .button { margin: 0; }
     .page-header { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
     .credit { display: inline-flex; align-items: center; gap: .75rem; color: #e9f1fa; text-decoration: none; }
     .credit-copy { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
@@ -57,33 +61,22 @@
     <p class="eyebrow">NixOS Lifelog · GitHub Universe</p>
     <h1 id="headline">A moment, kept.</h1>
     <p>A little experience, kept as a Nix-inspired generation.</p>
+    <a class="button connect" href="https://www.linkedin.com/in/chantal-shirley-dartmouth14">Connect with Chantal on LinkedIn</a>
     <section class="card" id="encounter" hidden>
       <p class="eyebrow" id="generation"></p>
       <p class="tag" id="tag"></p>
-      <p class="muted">Encounter ID: <span class="id" id="encounter-id"></span></p>
-      <p>Created on the badge. The badge generation is simulated.</p>
-      <p>Stay connected: <a href="https://www.linkedin.com/in/chantal-shirley-dartmouth14">Chantal on LinkedIn</a>.</p>
-      <label for="share-draft">A little LinkedIn draft, if you'd like to share:</label>
-      <textarea id="share-draft" rows="7">A little moment from GitHub Universe, now a Nix-inspired generation. ❄️
-
-Because apparently even a good memory deserves a little version history.
-
-#GitHubUniverse #NixOS</textarea>
-      <button class="button" id="copy-draft" type="button">Copy draft</button>
-      <a class="button" id="linkedin-share" href="https://www.linkedin.com/sharing/share-offsite/">Open LinkedIn</a>
-      <p class="muted" id="copy-status" aria-live="polite">Copy the draft, then paste it into LinkedIn.</p>
-      <p class="muted" id="build-status" aria-live="polite">Checking for a published Nix build…</p>
-      <a class="button" id="build-link" hidden>View Nix-built generation</a>
-      <p class="card-credit">Made with the GitHub Universe badge.</p>
+      <div class="actions">
+        <a class="button" id="linkedin-share" href="https://www.linkedin.com/feed/">Share on LinkedIn</a>
+        <a class="button secondary" id="build-link" hidden>See its Nix build</a>
+      </div>
     </section>
     <p id="welcome" hidden>This page shows a keepsake when you scan a NixOS Lifelog badge QR. Meanwhile, <a href="preview/">browse the generations</a>.</p>
     <p id="missing" hidden>This keepsake link looks incomplete. Try scanning the badge QR again.</p>
     <figure class="graph-feature">
-      <a href="preview/" data-keep-encounter><img class="graph-preview" src="preview/graph.svg" alt="Synthetic graph: generation 2 depends on generation 1"></a>
-      <figcaption>Nix-built graph using synthetic test data, not your encounter. <a href="preview/" data-keep-encounter>Explore the graph</a>.</figcaption>
+      <a href="preview/" data-keep-encounter><img class="graph-preview" src="preview/latest.svg" alt="Latest generations, newest first"></a>
+      <figcaption>Latest generations, built by Nix. <a href="preview/" data-keep-encounter>See all generations</a>.</figcaption>
     </figure>
-    <p>Curious about Nix and AI? <a href="learn.html" data-keep-encounter>Explore the ideas</a>.</p>
-    <a class="button" href="https://github.com/cShirley14/badge-gh">Explore the project</a>
+    <p>Curious about Nix and AI? <a href="learn.html" data-keep-encounter>Explore the ideas</a> or <a href="https://github.com/cShirley14/badge-gh">see the project</a>.</p>
     <p class="muted">Anyone with this link can see its encounter details. It is not proof of a Nix build.</p>
     <p class="muted">NixOS logomark from the <a href="https://nixos.org/branding/">NixOS brand assets</a>, originally designed by Simon Frankau and revised by Tim Cuthbertson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. This project is not affiliated with or endorsed by the NixOS project.</p>
   </main>
@@ -111,20 +104,18 @@ Because apparently even a good memory deserves a little version history.
       document.getElementById("generation").textContent = "Generation " + generation;
       document.getElementById("headline").textContent = categories[category][1];
       document.getElementById("tag").textContent = categories[category][0] + " · " + tag;
-      document.getElementById("encounter-id").textContent = id;
       document.getElementById("encounter").hidden = false;
-      if (category === "MET") {
-        document.getElementById("share-draft").value =
-          "Met someone who was just as excited to turn a hello into an “immutable” keepsake. ❄️\n\n" +
-          "We gave our meeting a Nix-inspired generation, because apparently even introductions deserve a little version history.\n\n" +
-          "#GitHubUniverse #NixOS";
-      }
+      // LinkedIn's (undocumented) feed composer link pre-fills the post text.
+      // The keepsake URL is in the text, so sharing works even if it's dropped.
+      const message = (category === "MET"
+        ? "Met someone at GitHub Universe and turned the hello into an \u201cimmutable\u201d keepsake. \u2744\ufe0f"
+        : "A little moment from GitHub Universe, kept as a Nix-inspired generation. \u2744\ufe0f") +
+        "\n\n" + location.href + "\n\n#GitHubUniverse #NixOS";
       document.getElementById("linkedin-share").href =
-        "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(location.href);
+        "https://www.linkedin.com/feed/?shareActive=true&text=" + encodeURIComponent(message);
       for (const link of document.querySelectorAll("[data-keep-encounter]")) {
         link.hash = location.hash;
       }
-      const status = document.getElementById("build-status");
       try {
         const response = await fetch("preview/encounters.json", { cache: "no-store" });
         if (!response.ok) throw new Error("Build index unavailable");
@@ -137,20 +128,14 @@ Because apparently even a good memory deserves a little version history.
           item && item.id === id && String(item.generation) === generation &&
           item.category === category && item.tag === tag &&
           typeof item.page === "string" && pagePattern.test(item.page));
-        if (!entry) {
-          status.textContent = "No published Nix build found for this keepsake.";
-          return;
-        }
+        if (!entry) return;
         const link = document.getElementById("build-link");
         link.href = "preview/" + entry.page + location.hash;
         link.hidden = false;
-        status.textContent = "A Nix-built generation is available.";
       } catch (error) {
         console.error("Could not check the Nix build index:", error);
-        status.textContent = "Build lookup unavailable. Try again later.";
       }
     })();
   </script>
-  <script src="share.js" defer></script>
 </body>
 </html>
