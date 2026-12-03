@@ -60,6 +60,14 @@ standalone host instead (verified working 2026-12-02, live reload on save):
   `sleep` waits. If output is too large, write it to a log file and read the file.
 - Avoid `-v`/verbose Nix flags unless debugging Nix itself.
 
+## Committed files stay machine-neutral
+
+- Never write the local username, home paths, config repo paths, hostnames, IPs,
+  device serials, SSIDs, or password lengths into committed files (skills,
+  steering, READMEs, scripts). Use `$USER`, `<hotspot>`, or generic wording.
+- Machine-specific notes go only in `.kiro/handoff.md`, which is excluded from git.
+- Scan staged files for these before every commit, not just for tokens.
+
 ## Hard rules for a connected badge
 
 - Run only one serial command at a time. Connecting can reset the running app.
