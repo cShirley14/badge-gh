@@ -71,6 +71,21 @@ commands with `sg dialout -c "..."`, e.g.
 `sg dialout -c "nix shell nixpkgs#mpremote -c mpremote connect /dev/ttyACM0 reset"`.
 This survives every badge reconnect. setfacl is no longer needed.
 
+## The USB-C publish bridge owns the serial port
+
+If `tools/nixos_lifelog/install_bridge_service.sh` was run, a systemd user
+service holds the badge's serial port whenever it is plugged in. Before any
+`mpremote` command, pause it, and resume afterwards:
+
+```sh
+systemctl --user stop lifelog-bridge.path lifelog-bridge.service
+# ... mpremote commands ...
+systemctl --user start lifelog-bridge.path
+```
+
+The simulator's Deploy button does this automatically. Logs:
+`journalctl --user -u lifelog-bridge.service -f`.
+
 ## After EVERY deploy (required)
 
 The badge does not leave disk mode on its own from Linux. Neither `eject`

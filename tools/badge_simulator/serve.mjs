@@ -139,6 +139,13 @@ function step(message, state = "running") {
 async function deploy(target) {
     deploying = true;
     deployStatus = { state: "running", app: target, steps: [] };
+    // The USB-C publish bridge service (tools/nixos_lifelog/install_bridge_service.sh)
+    // holds the serial port; pause it for the deploy and resume afterwards.
+    const bridgeWasOn = (await sh("systemctl", ["--user", "is-active", "--quiet", "lifelog-bridge.path"])).code === 0;
+    if (bridgeWasOn) {
+        await sh("systemctl", ["--user", "stop", "lifelog-bridge.path", "lifelog-bridge.service"], 30000);
+        step("Paused the USB-C publish bridge");
+    }
     try {
         let mount = await badgerMount();
         if (!mount) {
@@ -181,6 +188,11 @@ async function deploy(target) {
     } catch (error) {
         step(`Deploy failed: ${error.message}`, "error");
     } finally {
+        if (bridgeWasOn) {
+            await sleepMs(3000); // let the reset finish before the bridge reopens the port
+            await sh("systemctl", ["--user", "start", "lifelog-bridge.path"], 30000);
+            console.log("[deploy] Resumed the USB-C publish bridge");
+        }
         deploying = false;
     }
 }

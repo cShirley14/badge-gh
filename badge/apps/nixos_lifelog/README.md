@@ -134,9 +134,12 @@ until 2038); a GitHub certificate change may require updating it.
 
 ### USB-C publish
 
-On a computer with `python3` and `git` access to this repository over SSH, run
-`python3 tools/nixos_lifelog/usb_bridge.py` from the repository root while the
-badge is plugged in, then choose **USB-C publish** on the badge. The bridge
+On a Linux computer with `nix`, `git` access to this repository over SSH, and
+your user in the `dialout` group, run
+`tools/nixos_lifelog/install_bridge_service.sh` once. From then on the bridge
+starts by itself whenever the badge is plugged in; just choose **USB-C
+publish** on the badge. (To run it by hand instead:
+`python3 tools/nixos_lifelog/usb_bridge.py` from the repository root.) The bridge
 commits as your git identity and pushes only after you hold Confirm on the
 badge. It writes the same kind of batch file. Connecting a cable alone never
 uploads anything. The bridge owns the

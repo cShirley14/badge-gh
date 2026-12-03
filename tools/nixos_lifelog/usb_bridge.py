@@ -139,12 +139,25 @@ def open_port(path):
     return fd
 
 
+BADGE_GLOB = "/dev/serial/by-id/usb-Pimoroni_GitHub_Badger_2350*"
+
+
+def find_port():
+    import glob
+    matches = sorted(glob.glob(BADGE_GLOB))
+    if not matches:
+        raise SystemExit("No badge found (%s). Plug it in, or pass --port." % BADGE_GLOB)
+    return matches[0]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--port", default="/dev/ttyACM0")
+    parser.add_argument("--port", default="auto", help="serial device, or 'auto' to find the badge")
     args = parser.parse_args()
     import select
-    fd = open_port(args.port)
+    port = find_port() if args.port == "auto" else args.port
+    fd = open_port(port)
+    args.port = port
     print("Bridge ready on %s. On the badge choose USB-C publish. Ctrl-C to stop." % args.port, flush=True)
     buffer = b""
     try:
