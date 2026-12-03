@@ -15,7 +15,8 @@ on:
     branches:
       - main
     paths:
-      - published/lifelog.json
+      - published/**
+      - tools/nixos_lifelog/merge_published.py
       - .github/workflows/nix-public-build.yml
       - tools/nixos_lifelog/showcase.py
       - tools/nixos_lifelog/assemble_site.py
@@ -57,12 +58,11 @@ jobs:
               --base-url https://cshirley14.github.io/badge-gh/preview/ \
               --output "$RUNNER_TEMP/lifelog-public-build" --confirm-public --synthetic
           else
-            if [ ! -f published/lifelog.json ]; then
-              echo "No published/lifelog.json. Publish encounter data only with consent." >&2
-              exit 1
-            fi
+            # Additive history: merge published/lifelog.json and every batch.
+            python3 tools/nixos_lifelog/merge_published.py \
+              --output "$RUNNER_TEMP/lifelog-merged.json"
             python3 tools/nixos_lifelog/showcase.py \
-              --state published/lifelog.json \
+              --state "$RUNNER_TEMP/lifelog-merged.json" \
               --base-url https://cshirley14.github.io/badge-gh/preview/ \
               --output "$RUNNER_TEMP/lifelog-public-build" --confirm-public
           fi

@@ -5,14 +5,15 @@ and the sync_* modes in __init__.py); the original laptop script was never commi
 
 Protocol: lines prefixed "LIFELOG/1 " + JSON over the badge's USB serial port.
   badge -> laptop  {"id": N, "action": "check"}
-  laptop -> badge  {"id": N, "ok": true, "status": 200|404, "metadata": {"type": "file", "sha": <blob sha>}}
+  laptop -> badge  {"id": N, "ok": true, "status": 404, "metadata": null}
   badge -> laptop  {"id": N, "action": "publish", "state": {...}, "sha": str|null, "confirmed": true}
   laptop -> badge  {"id": N, "ok": true, "commit": "<commit sha>"}
 Errors reply {"id": N, "ok": false, "error": "..."}.
 
-The sha is the git blob hash of published/lifelog.json on origin/main (the same
-value GitHub's contents API reports), so a publish fails instead of overwriting
-if someone changed the file after the badge checked.
+Each publish adds a new file, published/batches/batch-<UTC time>.json (the
+same naming the badge uses over Wi-Fi), and never overwrites one. The site
+build merges every batch, so GitHub keeps the full history while the badge
+only holds recent encounters.
 
 Publishing commits as your git identity and pushes with your SSH remote, from a
 temporary worktree, so your working tree is never touched. Nothing is pushed
@@ -28,6 +29,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -36,7 +38,7 @@ import lifelog  # noqa: E402  (same validation the badge uses)
 
 PREFIX = "LIFELOG/1 "
 MAX_REPLY = 4096
-PATH = "published/lifelog.json"
+BATCH_DIR = "published/batches"  # additive: GitHub keeps every batch
 REMOTE = "origin"
 BRANCH = "main"
 MESSAGE = "Publish approved badge encounters"  # matches github_publish.py
@@ -53,19 +55,16 @@ def git(args, run=subprocess.run, cwd=REPO_ROOT, check=True):
     return result
 
 
-def remote_blob(run=subprocess.run):
-    """Fetch and return the blob sha of PATH on origin/main, or None if absent."""
-    git(["fetch", "--quiet", REMOTE, BRANCH], run=run)
-    result = git(["rev-parse", "--verify", "--quiet", "%s/%s:%s" % (REMOTE, BRANCH, PATH)], run=run, check=False)
-    sha = result.stdout.strip()
-    return sha if result.returncode == 0 and len(sha) == 40 else None
+def batch_name(now=None):
+    """Same naming as the badge (github_transport.batch_path): one new file per publish."""
+    t = time.gmtime() if now is None else now
+    return "batch-%04d%02d%02dT%02d%02d%02dZ.json" % tuple(t[:6])
 
 
 def check(run=subprocess.run):
-    sha = remote_blob(run=run)
-    if sha is None:
-        return {"status": 404, "metadata": None}
-    return {"status": 200, "metadata": {"type": "file", "sha": sha}}
+    """Every publish creates a new batch file, so there is never an existing one."""
+    git(["fetch", "--quiet", REMOTE, BRANCH], run=run)
+    return {"status": 404, "metadata": None}
 
 
 def publish(message, run=subprocess.run):
@@ -75,16 +74,18 @@ def publish(message, run=subprocess.run):
     lifelog.validate(state)
     if not state["generations"]:
         raise BridgeError("No encounters to publish")
-    if remote_blob(run=run) != message.get("sha"):
-        raise BridgeError("Published file changed since check; retry")
+    target_path = "%s/%s" % (BATCH_DIR, batch_name())
+    git(["fetch", "--quiet", REMOTE, BRANCH], run=run)
+    if git(["cat-file", "-e", "%s/%s:%s" % (REMOTE, BRANCH, target_path)], run=run, check=False).returncode == 0:
+        raise BridgeError("Batch already exists; retry")
     worktree = tempfile.mkdtemp(prefix="lifelog-publish-")
     try:
         git(["worktree", "add", "--detach", worktree, "%s/%s" % (REMOTE, BRANCH)], run=run)
-        target = os.path.join(worktree, PATH)
+        target = os.path.join(worktree, target_path)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "w") as handle:
             handle.write(json.dumps(state))
-        git(["add", PATH], run=run, cwd=worktree)
+        git(["add", target_path], run=run, cwd=worktree)
         git(["commit", "--quiet", "-m", MESSAGE], run=run, cwd=worktree)
         commit = git(["rev-parse", "HEAD"], run=run, cwd=worktree).stdout.strip()
         git(["push", "--quiet", REMOTE, "HEAD:refs/heads/%s" % BRANCH], run=run, cwd=worktree)
