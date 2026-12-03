@@ -48,6 +48,14 @@ Every 20 seconds the idle start screen bursts into colour for 4 seconds and
 the rear lights sparkle. The rear LEDs are white only, so the colour is on the
 screen.
 
+### Battery saver
+
+After 2 minutes without a button press, the rear lights turn off and the
+screen dims to 30%. The colour burst still lights the screen at full
+brightness for its 4 seconds. Any button press restores everything. Your saved
+brightness in Settings is not changed. Use **Sleep (turn off)** when you're
+done for the day.
+
 ### Handing the badge over
 
 Turn the badge upside down to hand it to someone: the screen flips and the

@@ -72,6 +72,17 @@ page = 0
 menu_index = 0
 ATTENTION_EVERY_MS = 20000  # idle screen bursts into colour this often
 ATTENTION_MS = 4000
+# Battery saver: after this long with no button press, the rear lights turn off
+# and the screen dims, except during the colour burst. Any press restores both.
+IDLE_DIM_MS = 120000
+DIM_PERCENT = 30
+try:
+    import badgeware as _bw
+    FULL_BACKLIGHT = _bw.get_backlight()  # the user's saved setting
+except (ImportError, AttributeError):
+    _bw = None
+    FULL_BACKLIGHT = None
+backlight_now = FULL_BACKLIGHT
 menu_items = ("Roll back", "Collect garbage", "Delete current", "Nix flourish",
               "Wi-Fi publish", "USB-C publish", "Sleep (turn off)")
 prefix_index = 0
@@ -806,6 +817,13 @@ def lights():
         battery_checked_at = badge.ticks
         level = badge.battery_level()
         light_limit = 0.18 if level <= 20 and not badge.is_charging() else 0.45
+    if idle():
+        # Battery saver: lights off; the screen wakes to full only for the burst.
+        if FULL_BACKLIGHT is not None:
+            set_screen(FULL_BACKLIGHT if attention() else min(DIM_PERCENT, FULL_BACKLIGHT))
+        badge.caselights(0)
+        return
+    set_screen(FULL_BACKLIGHT)
     if attention():
         # The case LEDs are white only, so the burst is a fast sparkle chase.
         phase = int(badge.ticks / 90) % 4
@@ -1059,7 +1077,24 @@ def update():
     lights()
 
 
+def set_screen(percent):
+    """Change the live backlight without saving it (Settings owns the saved value)."""
+    global backlight_now
+    if _bw is None or FULL_BACKLIGHT is None or percent == backlight_now:
+        return
+    try:
+        _bw.set_backlight(percent)
+        backlight_now = percent
+    except (AttributeError, TypeError, ValueError, OSError):
+        pass
+
+
+def idle():
+    return badge.ticks - last_input >= IDLE_DIM_MS
+
+
 def on_exit():
+    set_screen(FULL_BACKLIGHT)
     badge.caselights(*saved_lights)
     badge.autorotate(previous_autorotate)
 
