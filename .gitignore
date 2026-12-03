@@ -1,0 +1,5 @@
+# Track Kiro project config (steering, skills) despite a global `.kiro` ignore.
+!.kiro/
+
+# Python bytecode from local test runs.
+__pycache__/
