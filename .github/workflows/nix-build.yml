@@ -25,6 +25,7 @@ jobs:
         run: |
           python3 -m unittest discover -s badge/apps/nixos_lifelog -p 'test_*.py'
           python3 -m unittest discover -s tools/nixos_lifelog -p 'test_showcase.py'
+          python3 -m unittest discover -s tools/nixos_lifelog -p 'test_laptop_bridge.py'
           cp tools/nixos_lifelog/ci-state.json nixos-lifelog-generations.json
       - name: Build and verify the Nix dependency
         run: |
