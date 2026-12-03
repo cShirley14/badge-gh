@@ -8,7 +8,11 @@ CATEGORY_LABELS = {
     "SES": "Session",
     "SWG": "Swag / Coffee",
 }
-MAX_GENERATIONS = 100
+MAX_GENERATIONS = 100  # largest state accepted on load (older badges may hold more)
+# The badge keeps at most CAPACITY encounters. GitHub keeps every published one,
+# so once entries are published the badge can drop the oldest to make room.
+# state["published"] is the highest generation number already published.
+CAPACITY = 30
 # Longest tag a NEW entry may have. People found a third initial hard to enter,
 # so Person (MET) takes exactly two. Saved 3-character MET tags remain valid.
 NEW_TAG_MAX = {"MET": 2, "ORG": 3, "SES": 6, "SWG": 3}
@@ -34,11 +38,45 @@ def initial_state():
 
 
 def copy_state(state):
-    return {
+    copy = {
         "version": state["version"], "next_gen": state["next_gen"],
         "current": state["current"],
         "generations": [dict(item) for item in state["generations"]],
     }
+    if "published" in state:
+        copy["published"] = state["published"]
+    return copy
+
+
+def published_upto(state):
+    return state.get("published", 0)
+
+
+def unpublished_count(state):
+    upto = published_upto(state)
+    return sum(1 for item in state["generations"] if item["gen"] > upto)
+
+
+def mark_published(state):
+    """Record that every generation now on the badge has been published."""
+    if state["generations"]:
+        state["published"] = max(published_upto(state),
+                                  max(item["gen"] for item in state["generations"]))
+
+
+def make_room(state):
+    """Drop the oldest already-published entries (never the current one) until a
+    new entry fits. They stay on GitHub. Returns the dropped generation numbers."""
+    upto = published_upto(state)
+    dropped = []
+    for item in sorted(state["generations"], key=lambda item: item["gen"]):
+        if len(state["generations"]) - len(dropped) < CAPACITY:
+            break
+        if item["gen"] <= upto and item["gen"] != state["current"]:
+            dropped.append(item["gen"])
+    if dropped:
+        state["generations"] = [item for item in state["generations"] if item["gen"] not in dropped]
+    return dropped
 
 
 def validate(state):
@@ -51,6 +89,9 @@ def validate(state):
         raise ValueError("Invalid generation list")
     if type(next_gen) is not int or next_gen < 1:
         raise ValueError("Invalid next generation")
+    upto = state.get("published", 0)
+    if type(upto) is not int or not 0 <= upto < next_gen:
+        raise ValueError("Invalid published marker")
     seen = set()
     roots = set()
     encounter_ids = set()
@@ -63,7 +104,10 @@ def validate(state):
         tag = item.get("tag")
         encounter_id = item.get("id")
         if (type(number) is not int or number < 1 or number in seen or
-                (parent is not None and parent not in seen) or
+                # A parent may be missing only if it was published and then
+                # dropped from the badge to make room (it is kept on GitHub).
+                (parent is not None and parent not in seen and
+                 not (type(parent) is int and 1 <= parent <= upto)) or
                 prefix not in PREFIXES or not isinstance(tag, str) or
                 not 2 <= len(tag) <= (6 if prefix == "SES" else 3) or
                 any(char not in ALPHABET for char in tag) or
@@ -87,8 +131,10 @@ def validate(state):
 
 
 def add_generation(state, prefix, tag, encounter_id=None):
-    if len(state["generations"]) >= MAX_GENERATIONS:
-        raise ValueError("History full; collect first")
+    if len(state["generations"]) >= CAPACITY:
+        make_room(state)
+    if len(state["generations"]) >= CAPACITY:
+        raise ValueError("BADGE FULL - PUBLISH FIRST")
     if (prefix not in PREFIXES or not 2 <= len(tag) <= NEW_TAG_MAX[prefix]
             or any(char not in ALPHABET for char in tag)):
         raise ValueError("Invalid tag")
@@ -125,6 +171,10 @@ def delete_current_problem(state):
         return "NO GENERATIONS YET"
     if any(item["parent"] == current for item in state["generations"]):
         return "GEN %02d HAS NEWER ENTRIES" % current
+    entry = next(item for item in state["generations"] if item["gen"] == current)
+    if entry["parent"] is not None and not any(
+            item["gen"] == entry["parent"] for item in state["generations"]):
+        return "GEN %02d IS ONLY ON GITHUB" % entry["parent"]
     return None
 def delete_current(state):
     """Delete the current generation and switch back to its parent.
@@ -150,7 +200,7 @@ def gc_preview(state):
     by_id = {item["gen"]: item for item in state["generations"]}
     reachable = set()
     current = state["current"]
-    while current is not None:
+    while current is not None and current in by_id:  # stop at a dropped (published) parent
         reachable.add(current)
         current = by_id[current]["parent"]
     return [item["gen"] for item in state["generations"] if item["gen"] not in reachable]

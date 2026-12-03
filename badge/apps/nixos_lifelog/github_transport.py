@@ -11,6 +11,7 @@ ROOT_CERT = "github-root.der"
 HOST = "github.com"
 API_HOST = "api.github.com"
 PUBLISHED_PATH = "/repos/cshirley14/badge-gh/contents/published/lifelog.json"
+BATCH_PREFIX = "/repos/cshirley14/badge-gh/contents/published/batches/"
 MAX_HEADER_BYTES = 32768
 MAX_BODY_BYTES = 65536
 TIMEOUT = 15
@@ -150,10 +151,29 @@ def check_repository_access(token):
         raise ValueError("GitHub App lacks public repository access")
 
 
-def repository_request(method, token, body=None):
+def batch_path(now=None):
+    """Contents path for a new, never-overwritten publish batch, named by UTC time.
+    GitHub keeps every batch; the site build merges them (additive history)."""
+    t = time.gmtime() if now is None else now
+    return BATCH_PREFIX + "batch-%04d%02d%02dT%02d%02d%02dZ.json" % tuple(t[:6])
+
+
+def allowed_path(path):
+    if path == PUBLISHED_PATH:
+        return True
+    if not isinstance(path, str) or not path.startswith(BATCH_PREFIX):
+        return False
+    name = path[len(BATCH_PREFIX):]
+    return (len(name) == 27 and name.startswith("batch-") and name.endswith("Z.json") and
+            name[14] == "T" and all(c in "0123456789" for c in name[6:14] + name[15:21]))
+
+
+def repository_request(method, token, body=None, path=PUBLISHED_PATH):
     if method not in ("GET", "PUT"):
         raise ValueError("Invalid repository operation")
+    if not allowed_path(path):
+        raise ValueError("Unapproved repository path")
     payload = json.dumps(body).encode() if body is not None else b""
-    path = PUBLISHED_PATH + ("?ref=main" if method == "GET" else "")
+    path = path + ("?ref=main" if method == "GET" else "")
     return request(API_HOST, path, method, payload, authorization_headers(token),
                    (200, 404) if method == "GET" else (200, 201))

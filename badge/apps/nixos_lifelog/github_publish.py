@@ -39,6 +39,7 @@ def publish(prepared, token, repository_request):
     }
     if prepared["sha"] is not None:
         body["sha"] = prepared["sha"]
-    status, result = repository_request("PUT", token, body)
+    extra = (prepared["path"],) if prepared.get("path") else ()
+    status, result = repository_request("PUT", token, body, *extra)
     if status not in (200, 201) or not isinstance(result.get("commit"), dict):
         raise ValueError("GitHub did not confirm the update")

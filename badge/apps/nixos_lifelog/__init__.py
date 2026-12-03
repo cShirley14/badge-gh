@@ -70,8 +70,10 @@ last_input = badge.ticks
 cursor = max(0, len(state["generations"]) - 1)
 page = 0
 menu_index = 0
+ATTENTION_EVERY_MS = 20000  # idle screen bursts into colour this often
+ATTENTION_MS = 4000
 menu_items = ("Roll back", "Collect garbage", "Delete current", "Nix flourish",
-              "Wi-Fi publish", "USB-C publish")
+              "Wi-Fi publish", "USB-C publish", "Sleep (turn off)")
 prefix_index = 0
 chars = ["A"]
 slot = 0
@@ -299,11 +301,16 @@ def side_hints():
         screen.shape(shape.circle(screen.width - 3, y, 3))
 
 
-def snowflake(cx, cy, radius, rotation):
-    for arm, ink in arms:
+def snowflake(cx, cy, radius, rotation, hue=None):
+    for index, (arm, ink) in enumerate(arms):
         arm.transform = mat3().translate(cx, cy).rotate(rotation * 180 / math.pi).scale(radius / 220, radius / 220)
-        screen.pen = ink
+        screen.pen = ink if hue is None else color.hsv(int(hue + index * 43) % 256, 210, 245)
         screen.shape(arm)
+
+
+def attention():
+    """True during the periodic colour burst on the idle screen (a conversation starter)."""
+    return mode == "attract" and badge.ticks % ATTENTION_EVERY_MS < ATTENTION_MS
 
 
 def draw_attract():
@@ -316,12 +323,21 @@ def draw_attract():
     screen.pen = CYAN
     width, _ = screen.measure_text("NIXOS LIFELOG", 2)
     screen.text("NIXOS LIFELOG", (screen.width - width) / 2, 15, 2)
-    snowflake(160, 101, 48 + 2 * math.sin(t * 2), t * 0.06)
+    if attention():
+        burst = (badge.ticks % ATTENTION_EVERY_MS) / ATTENTION_MS
+        snowflake(160, 101, 50 + 6 * math.sin(burst * math.pi), t * 0.9, hue=burst * 512)
+    else:
+        snowflake(160, 101, 48 + 2 * math.sin(t * 2), t * 0.06)
     panel(23, 160, 274, 30)
     centered("CHOOSE AN EXPERIENCE", 167, WHITE, size=17)
     entry = state["generations"][-1] if state["generations"] else None
-    centered("LATEST  %s:%s" % (entry["prefix"], entry["tag"]) if entry else
-             "YOUR FIRST ENCOUNTER AWAITS", 190, CYAN)
+    left = lifelog.CAPACITY - len(state["generations"])
+    if left <= 3 and lifelog.unpublished_count(state):
+        centered("BADGE FULL - PUBLISH TO ADD MORE" if left <= 0 else
+                 "%d SLOTS LEFT - PUBLISH SOON" % left, 190, ORANGE)
+    else:
+        centered("LATEST  %s:%s" % (entry["prefix"], entry["tag"]) if entry else
+                 "YOUR FIRST ENCOUNTER AWAITS", 190, CYAN)
     button_hints(("TIMELINE", "QR", "ADD"))
 
 
@@ -335,7 +351,9 @@ def draw_header(title, sub):
 
 def draw_timeline():
     current = state["current"]
-    draw_header("NIXOS LIFELOG", "SIMULATED PROFILE  /  GEN %s" % (current or "--"))
+    draw_header("NIXOS LIFELOG", "GEN %s  /  %d OF %d STORED  /  %d TO PUBLISH" % (
+        current or "--", len(state["generations"]), lifelog.CAPACITY,
+        lifelog.unpublished_count(state)))
     entries = state["generations"]
     if not entries:
         centered("No encounters yet", 90, WHITE)
@@ -344,7 +362,7 @@ def draw_timeline():
         by_id = {item["gen"]: item for item in entries}
         active_chain = set()
         node = current
-        while node is not None:
+        while node is not None and node in by_id:  # a dropped parent lives on GitHub
             active_chain.add(node)
             node = by_id[node]["parent"]
         start = max(0, min(cursor - 2, len(entries) - 4))
@@ -428,11 +446,12 @@ def draw_menu():
             name = "Roll back to GEN %02d" % target["gen"]
         elif name == "Delete current" and state["current"] is not None:
             name = "Delete GEN %02d (current)" % state["current"]
-        y = 54 + index * 21
+        y = 53 + index * 19
         if index == menu_index:
-            panel(14, y - 2, 245, 20)
-        text(("> " if index == menu_index else "  ") + name, 23, y, CYAN if index == menu_index else WHITE)
-    updown_hint("CHOOSE", 181)
+            panel(14, y - 2, 245, 19)
+        text(("> " if index == menu_index else "  ") + name, 23, y, CYAN if index == menu_index else WHITE,
+             size=15)
+    updown_hint("CHOOSE", 188)
     side_hints()
     button_hints(("BACK", "", "OPEN"))
 
@@ -444,6 +463,10 @@ def draw_confirm():
         centered("Switch current generation to", 75)
         centered("GEN %02d  %s:%s?" % (entry["gen"], entry["prefix"], entry["tag"]), 103, CYAN)
         centered("Later generations remain available.", 143, MUTED)
+    elif confirm_action == "sleep":
+        centered("Turn the badge off?", 75)
+        centered("Press any button to wake it.", 103, CYAN)
+        centered("Your encounters are saved.", 143, MUTED)
     elif confirm_action == "delete":
         entry = current_entry()
         centered("Delete current generation", 70)
@@ -510,6 +533,30 @@ def draw_gc_ready():
     centered("or press SELECT to preview", 103, WHITE)
     centered("Nothing is deleted without confirmation.", 145, MUTED)
     button_hints(("CANCEL", "", "PREVIEW"))
+
+
+def go_to_sleep():
+    """Power down until any button is pressed (firmware powman.sleep). State is
+    already saved after every change. Holding RESET until the lights fade does
+    the same from anywhere."""
+    badge.caselights(0)
+    try:
+        import powman
+        powman.sleep()  # does not return on hardware
+    except (ImportError, AttributeError, OSError):
+        pass
+    flash("SLEEP ISN'T AVAILABLE HERE", "error")  # e.g. in the simulator
+    set_mode("attract")
+
+
+def record_published(snapshot):
+    """Mark the published generations so the badge may drop them later to make room."""
+    if not snapshot["generations"]:
+        return
+    candidate = lifelog.copy_state(state)
+    top = max(item["gen"] for item in snapshot["generations"])
+    candidate["published"] = max(lifelog.published_upto(candidate), top)
+    persist(candidate)
 
 
 def stop_sync():
@@ -670,8 +717,12 @@ def update_sync(now):
                 import github_publish
                 import github_transport
                 github_transport.check_repository_access(sync_auth.token)
-                status, metadata = github_transport.repository_request("GET", sync_auth.token)
+                # Each publish adds a new batch file; GitHub keeps every batch.
+                path = github_transport.batch_path()
+                status, metadata = github_transport.repository_request(
+                    "GET", sync_auth.token, path=path)
                 sync_prepared = github_publish.prepare(state, status, metadata)
+                sync_prepared["path"] = path
                 sync_page = 0
                 set_mode("sync_review")
         elif mode == "sync_usb_check":
@@ -715,6 +766,7 @@ def update_sync(now):
             elif sync_method == "usb":
                 reply = sync_bridge.receive()
                 if reply is not None:
+                    record_published(sync_prepared["snapshot"])
                     stop_sync()
                     set_mode("sync_done")
                 elif now - sync_started > 60000:
@@ -723,6 +775,7 @@ def update_sync(now):
                 import github_publish
                 import github_transport
                 github_publish.publish(sync_prepared, sync_auth.token, github_transport.repository_request)
+                record_published(sync_prepared["snapshot"])
                 stop_sync()
                 set_mode("sync_done")
         elif mode in ("sync_done", "sync_error"):
@@ -753,7 +806,11 @@ def lights():
         battery_checked_at = badge.ticks
         level = badge.battery_level()
         light_limit = 0.18 if level <= 20 and not badge.is_charging() else 0.45
-    if mode == "attract":
+    if attention():
+        # The case LEDs are white only, so the burst is a fast sparkle chase.
+        phase = int(badge.ticks / 90) % 4
+        badge.caselights(*(min(light_limit, 0.45 if (i + phase) % 4 < 2 else 0.04) for i in range(4)))
+    elif mode == "attract":
         t = badge.ticks / 1000
         phase = int(t * 2) % 4
         badge.caselights(*(min(light_limit, 0.05 + (0.3 if i == phase else 0)) for i in range(4)))
@@ -868,6 +925,9 @@ def update():
                 gesture_baseline = badge.imu()[0]
                 gesture_started = now
                 set_mode("gesture")
+            elif action == "Sleep (turn off)":
+                confirm_action = "sleep"
+                set_mode("confirm")
             elif not state["generations"]:
                 flash("NO GENERATIONS YET")
                 set_mode("timeline")
@@ -902,6 +962,8 @@ def update():
     elif mode == "confirm":
         if badge.pressed(BUTTON_LEFT):
             set_mode("timeline")
+        elif badge.pressed(BUTTON_SELECT) and confirm_action == "sleep":
+            go_to_sleep()
         elif badge.pressed(BUTTON_SELECT):
             candidate = lifelog.copy_state(state)
             if confirm_action == "rollback":

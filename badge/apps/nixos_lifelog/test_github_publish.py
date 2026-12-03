@@ -36,6 +36,15 @@ class PublishTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 github_publish.prepare(self.state, 200, metadata)
 
+    def test_batch_path_is_passed_through(self):
+        prepared = github_publish.prepare(self.state, 404, {})
+        prepared["path"] = "/batch/path"
+        calls = []
+        def request(method, token, body, path):
+            calls.append(path)
+            return 201, {"commit": {"sha": "c"}}
+        github_publish.publish(prepared, "token", request)
+        self.assertEqual(calls, ["/batch/path"])
     def test_empty_state_and_unconfirmed_update_fail(self):
         with self.assertRaises(ValueError):
             github_publish.prepare(lifelog.initial_state(), 404, {})

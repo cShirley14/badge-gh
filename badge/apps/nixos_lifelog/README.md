@@ -25,6 +25,29 @@ Changing categories preserves each category's unfinished entry. Left cancels.
 The Back touch pad returns to the Lifelog start screen from any screen,
 discarding an unfinished entry; Home returns to the badge menu.
 
+### Turning the badge off
+
+Choose **Sleep (turn off)** in the actions menu and confirm, or hold the
+**RESET** button on the back until the case lights fade in and back out, then
+let go. Press any button to wake it; encounters are saved after every change.
+Holding RESET with the Up and Down buttons pressed enters the deeper shipping
+mode, which only RESET wakes. (Behaviour from the Tufty 2350 firmware's
+`powman` module, which this badge's firmware shares.)
+
+### Storage
+
+The badge holds up to 30 encounters. The timeline header shows how many are
+stored and how many still need publishing, and the start screen warns when
+three or fewer slots are left. When the badge is full, publish: GitHub keeps
+every published encounter, so the badge then drops the oldest published ones
+to make room for new ones. Unpublished encounters are never dropped.
+
+### Catching the eye
+
+Every 20 seconds the idle start screen bursts into colour for 4 seconds and
+the rear lights sparkle. The rear LEDs are white only, so the colour is on the
+screen.
+
 ### Handing the badge over
 
 Turn the badge upside down to hand it to someone: the screen flips and the
@@ -62,14 +85,18 @@ each tag.
 
 ## Publishing
 
-Publishing replaces the public timeline in
-[`published/lifelog.json`](../../../published/lifelog.json). The repository's
-workflow then builds each generation with Nix and deploys the
+Publishing is additive: each publish adds a new file under
+[`published/batches/`](../../../published/batches/) and never overwrites an
+earlier one. The repository's workflow merges every batch (plus the original
+[`published/lifelog.json`](../../../published/lifelog.json)) into one history,
+builds each generation with Nix, and deploys the
 [generation graph](https://cshirley14.github.io/badge-gh/preview/). Tags,
 encounter IDs, and the timeline become public, so publish only with each
 person's consent. Nothing is uploaded until you review every encounter on the
-badge and hold Confirm; Back cancels. A conflicting update fails rather than
-overwriting.
+badge and hold Confirm; Back cancels. If a generation number reappears with a
+different tag, the build fails rather than rewriting history. Deleting an
+encounter on the badge after publishing does not remove it from GitHub; edit
+the published files to do that.
 
 ### Wi-Fi publish (recommended)
 
@@ -98,7 +125,8 @@ On a computer with `python3` and `git` access to this repository over SSH, run
 `python3 tools/nixos_lifelog/usb_bridge.py` from the repository root while the
 badge is plugged in, then choose **USB-C publish** on the badge. The bridge
 commits as your git identity and pushes only after you hold Confirm on the
-badge. Connecting a cable alone never uploads anything. The bridge owns the
+badge. It writes the same kind of batch file. Connecting a cable alone never
+uploads anything. The bridge owns the
 serial port while it runs.
 
 ## Credits
@@ -123,6 +151,9 @@ Verified on a Universe 2026 badge on 2026-12-02 unless noted.
   through the device sign-in; the Nix build and website deploy succeed.
 - [x] Return Home and reopen; the timeline persists.
 - [ ] Publish over USB-C with the rewritten laptop bridge.
+- [ ] Fill the badge to 30, publish, and confirm the oldest published entries
+  are dropped while the website keeps the full history.
+- [ ] Sleep from the menu and with a long RESET press; wake with a button.
 - [ ] Scan a generation QR code on a phone and verify its keepsake and the
   LinkedIn share flow.
 - [ ] Verify LEDs, shake false positives, gesture calibration, and battery

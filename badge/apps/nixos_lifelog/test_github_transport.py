@@ -46,5 +46,19 @@ class GitHubTransportTests(unittest.TestCase):
                     github_transport.check_repository_access("token")
 
 
+class BatchPathTests(unittest.TestCase):
+    def test_batch_paths_are_timestamped_and_allowlisted(self):
+        path = github_transport.batch_path((2026, 12, 3, 4, 5, 6, 0, 0))
+        self.assertTrue(path.endswith("/published/batches/batch-20261203T040506Z.json"))
+        self.assertTrue(github_transport.allowed_path(path))
+        self.assertTrue(github_transport.allowed_path(github_transport.PUBLISHED_PATH))
+        for bad in (github_transport.BATCH_PREFIX + "../secrets.py",
+                    github_transport.BATCH_PREFIX + "batch-2026120XT040506Z.json",
+                    "/repos/other/repo/contents/x.json"):
+            self.assertFalse(github_transport.allowed_path(bad))
+            with self.assertRaises(ValueError):
+                github_transport.repository_request("GET", "token", path=bad)
+
+
 if __name__ == "__main__":
     unittest.main()

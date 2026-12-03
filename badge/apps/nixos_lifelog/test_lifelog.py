@@ -80,6 +80,38 @@ class LifelogTests(unittest.TestCase):
         self.assertEqual((single["generations"], single["current"]), ([], None))
         lifelog.validate(single)
         self.assertEqual(lifelog.delete_current_problem(single), "NO GENERATIONS YET")
+    def test_capacity_blocks_until_published_then_makes_room(self):
+        state = lifelog.initial_state()
+        for i in range(lifelog.CAPACITY):
+            lifelog.add_generation(state, "MET", "A" + lifelog.ALPHABET[i % 36])
+        self.assertEqual(lifelog.unpublished_count(state), lifelog.CAPACITY)
+        with self.assertRaises(ValueError):
+            lifelog.add_generation(state, "MET", "ZZ")
+        lifelog.mark_published(state)
+        self.assertEqual((lifelog.published_upto(state), lifelog.unpublished_count(state)),
+                         (lifelog.CAPACITY, 0))
+        entry = lifelog.add_generation(state, "MET", "ZZ")
+        self.assertEqual(len(state["generations"]), lifelog.CAPACITY)
+        self.assertNotIn(1, [e["gen"] for e in state["generations"]])  # oldest dropped
+        self.assertEqual(entry["parent"], lifelog.CAPACITY)
+        lifelog.validate(state)
+        copy = lifelog.copy_state(state)
+        self.assertEqual(copy["published"], lifelog.CAPACITY)
+        lifelog.validate(copy)
+    def test_dropped_parent_is_allowed_only_if_published(self):
+        state = lifelog.initial_state()
+        lifelog.add_generation(state, "MET", "AA")
+        lifelog.add_generation(state, "MET", "BB")
+        state["generations"] = state["generations"][1:]  # gen 1 dropped, parent of gen 2
+        with self.assertRaises(ValueError):
+            lifelog.validate(state)
+        state["published"] = 1
+        lifelog.validate(state)
+        self.assertEqual(lifelog.gc_preview(state), [])
+        self.assertEqual(lifelog.delete_current_problem(state), "GEN 01 IS ONLY ON GITHUB")
+        state["published"] = 5
+        with self.assertRaises(ValueError):
+            lifelog.validate(state)  # marker must be below next_gen
     def test_tags_and_corrupt_state(self):
         state = lifelog.initial_state()
         for prefix, tag in [("MET", "A"), ("ORG", "TOOLONG"), ("SES", "HELLO!!")]:
